@@ -60,13 +60,25 @@ export function animateShowcaseHero(root: HTMLElement): gsap.Context | null {
 		const overlapCard = root.querySelector('[data-overlap-ticket]');
 		if (overlapCard) {
 			gsap.from(overlapCard, {
-				x: 34,
-				y: 16,
-				rotate: 1.5,
-				duration: 0.72,
-				delay: 0.22,
-				ease: 'back.out(1.4)',
+				x: 28,
+				y: 14,
+				duration: 0.55,
+				delay: 0.14,
+				ease: 'power3.out',
 				clearProps: 'transform'
+			});
+		}
+
+		const stickers = root.querySelectorAll('[data-sticker]');
+		if (stickers.length > 0) {
+			gsap.from(stickers, {
+				scale: 0.88,
+				y: -10,
+				duration: 0.42,
+				stagger: 0.08,
+				delay: 0.12,
+				ease: 'back.out(1.9)',
+				clearProps: 'scale,y'
 			});
 		}
 

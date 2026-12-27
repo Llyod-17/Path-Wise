@@ -5,18 +5,18 @@
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import type { MissionCategory, MissionLevel } from '#lib/types/domain';
 	import { animateShowcaseHero } from '#lib/utils/motion';
-	import { ArrowUpRight, Search } from 'lucide-svelte';
+	import { ArrowUpRight, Check, LayoutGrid, List, Search } from 'lucide-svelte';
 	import { onMount } from 'svelte';
 	import { flip } from 'svelte/animate';
 
 	let rootEl: HTMLElement | null = null;
-
 	let searchQuery = $state('');
 	let categoryFilter = $state<'all' | MissionCategory>('all');
 	let levelFilter = $state<'all' | MissionLevel>('all');
 	let maxDuration = $state<number>(0);
 	let statusFilter = $state<'all' | 'open' | 'completed'>('all');
 	let sortBy = $state<'adaptive' | 'fastest' | 'points'>('adaptive');
+	let viewMode = $state<'spread' | 'index'>('spread');
 
 	const categoryTabs: Array<'all' | MissionCategory> = [
 		'all',
@@ -26,8 +26,6 @@
 	];
 	const levelTabs: Array<'all' | MissionLevel> = ['all', 'beginner', 'intermediate'];
 	const durationTabs = [0, 15, 30, 45, 60];
-
-	let featured = $derived(expedition.recommendedMissions[0] ?? expedition.rankedMissions[0]);
 
 	let filteredMissions = $derived.by(() => {
 		const q = searchQuery.trim().toLowerCase();
@@ -73,6 +71,40 @@
 		sortBy = 'adaptive';
 	}
 
+	function categoryChipClass(cat: 'all' | MissionCategory, active: boolean): string {
+		if (!active) return 'bg-surface-card text-on-surface hover:bg-surface-muted';
+		if (cat === 'technology') return 'bg-secondary text-on-secondary shadow-[2px_2px_0px_#191919]';
+		if (cat === 'language') return 'bg-primary text-on-primary shadow-[2px_2px_0px_#191919]';
+		if (cat === 'leadership') return 'bg-surface-dark text-accent shadow-[2px_2px_0px_#191919]';
+		return 'bg-accent text-on-accent shadow-[2px_2px_0px_#191919]';
+	}
+
+	function indexTrackBadge(cat: MissionCategory): string {
+		if (cat === 'technology') return 'bg-secondary text-on-secondary';
+		if (cat === 'language') return 'bg-primary text-on-primary';
+		return 'bg-surface-dark text-accent';
+	}
+
+	// Asymmetric editorial magazine spread spans (never a uniform 3x3 card grid!)
+	function spreadColClass(idx: number): string {
+		const pattern = [
+			'lg:col-span-8',
+			'lg:col-span-4',
+			'lg:col-span-4',
+			'lg:col-span-4 lg:mt-4',
+			'lg:col-span-4',
+			'lg:col-span-7',
+			'lg:col-span-5',
+			'lg:col-span-6',
+			'lg:col-span-6'
+		];
+		return pattern[idx % pattern.length];
+	}
+
+	function isFeaturedSlot(idx: number): boolean {
+		return idx === 0 || idx === 5;
+	}
+
 	onMount(() => {
 		if (!rootEl) return;
 		const ctx = animateShowcaseHero(rootEl);
@@ -81,57 +113,85 @@
 </script>
 
 <svelte:head>
-	<title>PathWise — Mission Archive | Explore</title>
+	<title>PathWise — The Mission Archive | Explore</title>
 </svelte:head>
 
-<div class="space-y-8" bind:this={rootEl}>
-	<!-- 1:1 STITCH MISSION ARCHIVE HERO -->
+<div class="space-y-9" bind:this={rootEl}>
+	<!-- 02 // THE MISSION ARCHIVE HERO (DESIGNWEEK EDITORIAL CATALOG STYLE) -->
 	<section
 		data-stagger
-		class="flex flex-col gap-4 border-b-2 border-outline pb-6 md:flex-row md:items-end md:justify-between"
+		class="relative flex flex-col gap-5 border-b-2 border-outline pb-7 md:flex-row md:items-end md:justify-between"
 	>
-		<div>
-			<span
-				class="pw-mono inline-block bg-secondary px-2.5 py-1 text-xs uppercase text-on-secondary"
-			>
-				EXPEDITION DATABASE // 001
-			</span>
-			<h1 class="pw-display mt-3 text-[54px] leading-[0.92] text-on-surface sm:text-[74px]">
+		<span
+			aria-hidden="true"
+			class="pw-watermark pointer-events-none absolute -top-6 right-16 z-0 hidden lg:block"
+		>
+			02
+		</span>
+
+		<div class="relative z-10">
+			<div class="flex flex-wrap items-center gap-3">
+				<span data-sticker class="pw-sticker bg-surface-dark text-accent">
+					THE MISSION ARCHIVE // 02
+				</span>
+				<span class="pw-mono text-xs font-bold uppercase text-secondary">
+					3 TRACKS · 6 GLOBAL CONTEXTS
+				</span>
+			</div>
+
+			<h1 class="pw-display-xl mt-3 text-on-surface">
 				{#if expedition.locale === 'id'}
-					TEMUKAN <span
+					ARSIP <span
 						data-hero-highlight
-						class="inline-block bg-surface-dark px-2.5 text-primary"
+						class="inline-block border-2 border-outline bg-surface-dark px-3 text-primary shadow-[5px_5px_0px_#FF5938]"
 					>
-						MISI BERIKUTNYA.
+						EKSPEDISI.
 					</span>
 				{:else}
-					FIND YOUR NEXT <span
+					THE MISSION <span
 						data-hero-highlight
-						class="inline-block bg-surface-dark px-2.5 text-primary"
+						class="inline-block border-2 border-outline bg-surface-dark px-3 text-primary shadow-[5px_5px_0px_#FF5938]"
 					>
-						MISSION.
+						ARCHIVE.
 					</span>
 				{/if}
 			</h1>
-			<p class="mt-2 max-w-xl text-sm text-on-surface-muted">{expedition.dict.explore.subtitle}</p>
+			<p class="mt-3 max-w-xl text-sm text-on-surface-muted">{expedition.dict.explore.subtitle}</p>
+
+			<!-- Color-Coded Category Key -->
+			<div class="pw-mono mt-4 flex flex-wrap gap-2 text-[11px] font-bold uppercase">
+				<span class="border-2 border-outline bg-secondary px-2 py-0.5 text-on-secondary">
+					■ TECHNOLOGY
+				</span>
+				<span class="border-2 border-outline bg-primary px-2 py-0.5 text-on-primary">
+					■ LANGUAGE + AUDIO
+				</span>
+				<span class="border-2 border-outline bg-surface-dark px-2 py-0.5 text-accent">
+					■ LEADERSHIP
+				</span>
+			</div>
 		</div>
 
-		<div class="text-left md:text-right">
-			<span class="pw-mono text-[11px] uppercase text-on-surface-muted">INDEXED MISSIONS</span>
-			<div class="pw-display text-6xl leading-none text-on-surface">
-				0{expedition.totalMissionsCount}
+		<div class="relative z-10 flex items-end gap-6 md:text-right">
+			<div>
+				<span class="pw-mono text-[11px] uppercase text-on-surface-muted">INDEXED</span>
+				<div class="pw-display text-7xl leading-none text-on-surface">
+					0{expedition.totalMissionsCount}
+				</div>
+				<span class="pw-mono text-xs font-bold uppercase text-secondary">
+					{expedition.completedCount} CLEARED
+				</span>
 			</div>
-			<span class="pw-mono text-xs uppercase text-secondary">6 REGIONS · 3 TRACKS</span>
 		</div>
 	</section>
 
-	<!-- 1:1 STITCH FILTER PANEL -->
-	<section class="pw-card space-y-4 p-5" aria-label="Mission filters">
-		<div class="grid grid-cols-1 gap-4 md:grid-cols-12">
-			<div class="md:col-span-6">
+	<!-- EXPOSED ARCHIVE FILTER & VIEW SWITCHER -->
+	<section class="pw-card space-y-4 p-5" aria-label="Mission archive filters">
+		<div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+			<div class="lg:col-span-5">
 				<label
 					for="archive-search"
-					class="pw-mono block text-[11px] uppercase text-on-surface-muted"
+					class="pw-mono block text-[11px] font-bold uppercase text-on-surface-muted"
 				>
 					SEARCH ARCHIVE
 				</label>
@@ -150,34 +210,74 @@
 				</div>
 			</div>
 
-			<div class="md:col-span-3">
-				<label for="archive-sort" class="pw-mono block text-[11px] uppercase text-on-surface-muted">
+			<div class="lg:col-span-3">
+				<label
+					for="archive-sort"
+					class="pw-mono block text-[11px] font-bold uppercase text-on-surface-muted"
+				>
 					SORT DISPATCHES
 				</label>
 				<select id="archive-sort" bind:value={sortBy} class="pw-input mt-1">
-					<option value="adaptive">SORT: RECOMMENDED</option>
-					<option value="fastest">SORT: SHORTEST DURATION</option>
+					<option value="adaptive">SORT: ADAPTIVE FIT</option>
+					<option value="fastest">SORT: SHORTEST WINDOW</option>
 					<option value="points">SORT: HIGHEST POINTS</option>
 				</select>
 			</div>
 
-			<div class="flex items-end justify-between gap-2 md:col-span-3 md:justify-end">
-				<span class="pw-mono text-xs uppercase text-secondary">
-					SHOWING {filteredMissions.length} OF {expedition.totalMissionsCount}
-				</span>
+			<div class="flex flex-wrap items-end justify-between gap-3 lg:col-span-4 lg:justify-end">
+				<!-- View Mode Toggle: Asymmetric Spread vs Archival Index -->
+				<div
+					class="inline-flex border-2 border-outline bg-surface"
+					role="group"
+					aria-label="Archive view mode"
+				>
+					<button
+						type="button"
+						onclick={() => {
+							audio.tap();
+							viewMode = 'spread';
+						}}
+						aria-pressed={viewMode === 'spread'}
+						class="pw-mono inline-flex min-h-[40px] items-center gap-1.5 px-3 text-xs font-bold uppercase transition-colors {viewMode ===
+						'spread'
+							? 'bg-accent text-on-accent'
+							: 'bg-surface-card text-on-surface hover:bg-surface-muted'}"
+					>
+						<LayoutGrid class="h-3.5 w-3.5" aria-hidden="true" />
+						<span>SPREAD</span>
+					</button>
+					<button
+						type="button"
+						onclick={() => {
+							audio.tap();
+							viewMode = 'index';
+						}}
+						aria-pressed={viewMode === 'index'}
+						class="pw-mono inline-flex min-h-[40px] items-center gap-1.5 border-l-2 border-outline px-3 text-xs font-bold uppercase transition-colors {viewMode ===
+						'index'
+							? 'bg-accent text-on-accent'
+							: 'bg-surface-card text-on-surface hover:bg-surface-muted'}"
+					>
+						<List class="h-3.5 w-3.5" aria-hidden="true" />
+						<span>INDEX</span>
+					</button>
+				</div>
+
 				<button
 					type="button"
 					onclick={resetFilters}
-					class="pw-mono text-xs font-bold uppercase text-on-surface underline underline-offset-4"
+					class="pw-mono min-h-[40px] text-xs font-bold uppercase text-on-surface underline underline-offset-4"
 				>
-					RESET FILTERS
+					RESET ({filteredMissions.length}/{expedition.totalMissionsCount})
 				</button>
 			</div>
 		</div>
 
-		<div class="grid grid-cols-1 gap-4 border-t border-outline-subtle pt-4 md:grid-cols-4">
+		<div class="grid grid-cols-1 gap-4 border-t-2 border-outline pt-4 md:grid-cols-4">
 			<div>
-				<span class="pw-mono block text-[10px] uppercase text-on-surface-muted">CATEGORY</span>
+				<span class="pw-mono block text-[10px] font-bold uppercase text-on-surface-muted">
+					CATEGORY TRACK
+				</span>
 				<div class="mt-1.5 flex flex-wrap gap-1.5">
 					{#each categoryTabs as tab (tab)}
 						<button
@@ -186,10 +286,11 @@
 								audio.tap();
 								categoryFilter = tab;
 							}}
-							class="pw-mono border border-outline px-2 py-1 text-[11px] font-bold uppercase {categoryFilter ===
-							tab
-								? 'bg-accent text-on-accent'
-								: 'bg-surface-card text-on-surface hover:bg-surface-muted'}"
+							aria-pressed={categoryFilter === tab}
+							class="pw-mono min-h-[34px] border-2 border-outline px-2.5 py-1 text-[11px] font-bold uppercase transition-colors {categoryChipClass(
+								tab,
+								categoryFilter === tab
+							)}"
 						>
 							{tab}
 						</button>
@@ -198,7 +299,9 @@
 			</div>
 
 			<div>
-				<span class="pw-mono block text-[10px] uppercase text-on-surface-muted">DIFFICULTY</span>
+				<span class="pw-mono block text-[10px] font-bold uppercase text-on-surface-muted">
+					DIFFICULTY
+				</span>
 				<div class="mt-1.5 flex flex-wrap gap-1.5">
 					{#each levelTabs as lvl (lvl)}
 						<button
@@ -207,7 +310,8 @@
 								audio.tap();
 								levelFilter = lvl;
 							}}
-							class="pw-mono border border-outline px-2 py-1 text-[11px] font-bold uppercase {levelFilter ===
+							aria-pressed={levelFilter === lvl}
+							class="pw-mono min-h-[34px] border-2 border-outline px-2.5 py-1 text-[11px] font-bold uppercase {levelFilter ===
 							lvl
 								? 'bg-accent text-on-accent'
 								: 'bg-surface-card text-on-surface hover:bg-surface-muted'}"
@@ -219,7 +323,9 @@
 			</div>
 
 			<div>
-				<span class="pw-mono block text-[10px] uppercase text-on-surface-muted">MAX DURATION</span>
+				<span class="pw-mono block text-[10px] font-bold uppercase text-on-surface-muted">
+					MAX DURATION
+				</span>
 				<div class="mt-1.5 flex flex-wrap gap-1.5">
 					{#each durationTabs as mins (mins)}
 						<button
@@ -228,9 +334,10 @@
 								audio.tap();
 								maxDuration = mins;
 							}}
-							class="pw-mono border border-outline px-2 py-1 text-[11px] font-bold uppercase {maxDuration ===
+							aria-pressed={maxDuration === mins}
+							class="pw-mono min-h-[34px] border-2 border-outline px-2.5 py-1 text-[11px] font-bold uppercase {maxDuration ===
 							mins
-								? 'bg-accent text-on-accent'
+								? 'bg-surface-dark text-accent'
 								: 'bg-surface-card text-on-surface hover:bg-surface-muted'}"
 						>
 							{mins === 0 ? 'ALL' : `${mins}M`}
@@ -240,7 +347,9 @@
 			</div>
 
 			<div>
-				<span class="pw-mono block text-[10px] uppercase text-on-surface-muted">STATUS</span>
+				<span class="pw-mono block text-[10px] font-bold uppercase text-on-surface-muted">
+					STATUS
+				</span>
 				<div class="mt-1.5 flex flex-wrap gap-1.5">
 					{#each ['all', 'open', 'completed'] as st (st)}
 						<button
@@ -249,7 +358,8 @@
 								audio.tap();
 								statusFilter = st as 'all' | 'open' | 'completed';
 							}}
-							class="pw-mono border border-outline px-2 py-1 text-[11px] font-bold uppercase {statusFilter ===
+							aria-pressed={statusFilter === st}
+							class="pw-mono min-h-[34px] border-2 border-outline px-2.5 py-1 text-[11px] font-bold uppercase {statusFilter ===
 							st
 								? 'bg-accent text-on-accent'
 								: 'bg-surface-card text-on-surface hover:bg-surface-muted'}"
@@ -262,150 +372,158 @@
 		</div>
 	</section>
 
-	<!-- FEATURED EXPEDITION DISPATCH BANNER (1:1 STITCH) -->
-	{#if featured}
-		<section>
-			<div class="mb-2 flex items-center justify-between">
-				<span class="pw-mono border border-outline bg-primary-tint px-2 py-0.5 text-xs uppercase">
-					FEATURED EXPEDITION DISPATCH
-				</span>
-				<span class="pw-mono text-xs uppercase text-on-surface-muted">PRIORITY ASSIGNMENT</span>
-			</div>
-
-			<div class="pw-ticket-wrap">
-				<div class="pw-ticket-surface pw-card-shadow grid grid-cols-1 lg:grid-cols-12">
-					<div
-						class="flex flex-col justify-between bg-surface-dark p-6 text-on-surface-dark lg:col-span-4"
-					>
-						<div>
-							<span class="pw-mono text-xs uppercase text-primary">
-								{featured.mission.code} // FEATURED
-							</span>
-							<div class="pw-display mt-2 text-7xl leading-none text-primary">
-								{featured.mission.code.slice(-3)}
-							</div>
-						</div>
-						<div class="pw-mono mt-6 text-xs uppercase text-outline-subtle">
-							GLOBAL CONTEXT:<br />
-							{loc(featured.mission.globalContext.cityLabel, expedition.locale).toUpperCase()} · {featured
-								.mission.globalContext.coordinates}
-						</div>
-					</div>
-
-					<div class="flex flex-col justify-between bg-surface-card p-6 lg:col-span-8">
-						<div>
-							<div class="flex flex-wrap gap-1.5">
-								<span class="pw-mono bg-secondary px-2 py-0.5 text-xs uppercase text-on-secondary">
-									{featured.mission.category}
-								</span>
-								<span
-									class="pw-mono border border-outline bg-surface px-2 py-0.5 text-xs uppercase"
-								>
-									{featured.mission.level}
-								</span>
-								<span
-									class="pw-mono border border-outline bg-surface px-2 py-0.5 text-xs uppercase"
-								>
-									{featured.mission.durationMinutes} MIN
-								</span>
-								<span
-									class="pw-mono border border-outline bg-accent px-2 py-0.5 text-xs font-bold uppercase text-on-accent"
-								>
-									+{featured.mission.points} PTS
-								</span>
-							</div>
-
-							<h2 class="pw-display mt-3 text-4xl text-on-surface sm:text-5xl">
-								{loc(featured.mission.title, expedition.locale)}
-							</h2>
-							<p class="mt-2 max-w-2xl text-sm text-on-surface-muted">
-								{loc(featured.mission.summary, expedition.locale)}
-							</p>
-						</div>
-
-						<div
-							class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-outline-subtle pt-4"
-						>
-							<span class="pw-mono text-xs uppercase text-on-surface-muted">
-								MATCH SCORE: {featured.score.total}% // {loc(
-									featured.score.reason,
-									expedition.locale
-								)}
-							</span>
-							<a href="/missions/{featured.mission.id}" class="pw-btn pw-btn-primary text-xs">
-								<span>VIEW MISSION</span>
-								<ArrowUpRight class="h-4 w-4" aria-hidden="true" />
-							</a>
-						</div>
-					</div>
-				</div>
-			</div>
-		</section>
-	{/if}
-
-	<!-- 02 // COMPLETE CATALOG — FIELD DOCUMENTS & TICKETS -->
+	<!-- ARCHIVE OUTPUT: ASYMMETRIC EDITORIAL SPREAD OR BROADSHEET INDEX -->
 	<section data-scroll-band>
-		<div class="mb-4">
-			<span class="pw-mono text-xs uppercase text-secondary">02 // COMPLETE CATALOG</span>
-			<h2 class="pw-display mt-0.5 text-4xl text-on-surface sm:text-5xl">
-				FIELD DOCUMENTS & TICKETS
-			</h2>
-		</div>
-
 		{#if filteredMissions.length === 0}
-			<div class="pw-card p-8 text-center">
-				<h3 class="text-lg font-bold text-on-surface">{expedition.dict.explore.emptyTitle}</h3>
-				<p class="mt-1 text-xs text-on-surface-muted">{expedition.dict.explore.emptyDesc}</p>
-				<button type="button" onclick={resetFilters} class="pw-btn pw-btn-primary mt-4 text-xs">
+			<div class="pw-card p-10 text-center">
+				<h2 class="pw-display text-4xl text-on-surface">{expedition.dict.explore.emptyTitle}</h2>
+				<p class="mt-2 text-xs text-on-surface-muted">{expedition.dict.explore.emptyDesc}</p>
+				<button type="button" onclick={resetFilters} class="pw-btn pw-btn-primary mt-5 text-xs">
 					RESET FILTERS
 				</button>
 			</div>
-		{:else}
-			<div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-				{#each filteredMissions as item (item.mission.id)}
-					<div animate:flip={{ duration: 300 }}>
-						<MissionTicket {item} />
+		{:else if viewMode === 'spread'}
+			<!-- ASYMMETRIC EDITORIAL MAGAZINE SPREAD (12-COLUMN BROKEN RHYTHM) -->
+			<div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+				{#each filteredMissions as item, idx (item.mission.id)}
+					<div animate:flip={{ duration: 320 }} class={spreadColClass(idx)}>
+						<MissionTicket {item} featured={isFeaturedSlot(idx)} />
 					</div>
 				{/each}
+			</div>
+		{:else}
+			<!-- EXPOSED ARCHIVAL INDEX BROADSHEET (DESIGNWEEK CATALOG LIST) -->
+			<div class="pw-card overflow-hidden">
+				<div
+					class="pw-mono hidden grid-cols-12 border-b-2 border-outline bg-surface-dark px-5 py-2.5 text-[11px] font-bold uppercase text-accent lg:grid"
+				>
+					<span class="col-span-1">NO.</span>
+					<span class="col-span-2">TRACK / NODE</span>
+					<span class="col-span-5">MISSION BRIEF</span>
+					<span class="col-span-2">WINDOW / FIT</span>
+					<span class="col-span-2 text-right">DISPATCH</span>
+				</div>
+
+				<div class="divide-y-2 divide-outline">
+					{#each filteredMissions as item (item.mission.id)}
+						<div
+							animate:flip={{ duration: 280 }}
+							class="grid grid-cols-1 items-center gap-4 px-5 py-4 transition-colors hover:bg-surface lg:grid-cols-12 {item.completed
+								? 'bg-surface-muted/70'
+								: 'bg-surface-card'}"
+						>
+							<div class="flex items-center justify-between lg:col-span-1 lg:block">
+								<span class="pw-display text-5xl leading-none text-on-surface">
+									{item.mission.code.slice(-3)}
+								</span>
+								{#if item.completed}
+									<span
+										class="pw-mono inline-flex items-center gap-1 border border-outline bg-accent px-1.5 py-0.5 text-[10px] font-bold uppercase text-on-accent lg:hidden"
+									>
+										<Check class="h-3 w-3" aria-hidden="true" />
+										CLEARED
+									</span>
+								{/if}
+							</div>
+
+							<div class="space-y-1 lg:col-span-2">
+								<span
+									class="pw-mono inline-block border border-outline px-2 py-0.5 text-[10px] font-bold uppercase {indexTrackBadge(
+										item.mission.category
+									)}"
+								>
+									{item.mission.category}
+								</span>
+								<div class="pw-mono text-[11px] font-bold uppercase text-secondary">
+									{loc(item.mission.globalContext.cityLabel, expedition.locale)}
+								</div>
+								<div class="pw-mono text-[10px] text-on-surface-muted">
+									{item.mission.globalContext.coordinates}
+								</div>
+							</div>
+
+							<div class="lg:col-span-5">
+								<h2 class="pw-display text-3xl leading-none text-on-surface">
+									{loc(item.mission.title, expedition.locale).toUpperCase()}
+								</h2>
+								<p class="mt-1 text-xs leading-relaxed text-on-surface-muted">
+									{loc(item.mission.summary, expedition.locale)}
+								</p>
+							</div>
+
+							<div
+								class="pw-mono flex flex-wrap gap-2 text-xs uppercase lg:col-span-2 lg:flex-col lg:gap-1"
+							>
+								<span class="font-bold text-on-surface">
+									{item.mission.durationMinutes} MIN · +{item.mission.points} PTS
+								</span>
+								{#if item.completed}
+									<span class="font-bold text-on-surface">STAMP: {item.mission.stampCode}</span>
+								{:else}
+									<span class="font-bold text-secondary">{item.score.total}% ADAPTIVE FIT</span>
+								{/if}
+							</div>
+
+							<div class="lg:col-span-2 lg:text-right">
+								<a
+									href="/missions/{item.mission.id}"
+									onclick={() => audio.tap()}
+									class="pw-btn w-full min-h-[40px] px-3 py-1 text-xs lg:w-auto {item.completed
+										? 'pw-btn-secondary'
+										: 'pw-btn-primary'}"
+								>
+									<span>{item.completed ? 'REVIEW' : 'OPEN MISSION'}</span>
+									<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
+								</a>
+							</div>
+						</div>
+					{/each}
+				</div>
 			</div>
 		{/if}
 	</section>
 
-	<!-- 03 // PERSONALIZED PICKS DARK FOOTER BAND (1:1 STITCH) -->
+	<!-- 03 // PERSONALIZED PICKS DARK HALFTONE FOOTER BAND -->
 	<section
 		data-scroll-band
-		class="border-2 border-outline bg-surface-dark p-6 text-on-surface-dark"
+		class="pw-halftone-lime border-2 border-outline bg-surface-dark p-6 text-on-surface-dark"
 	>
 		<div
 			class="flex flex-wrap items-end justify-between gap-2 border-b border-outline-subtle/30 pb-3"
 		>
 			<div>
-				<span class="pw-mono text-xs uppercase text-accent">03 // PERSONALIZED PICKS</span>
-				<h2 class="pw-display mt-0.5 text-4xl text-on-surface-dark">RECOMMENDED FOR YOUR ROUTE</h2>
+				<span class="pw-mono text-xs font-bold uppercase text-accent">
+					03 // ADAPTIVE PRIORITY DISPATCH
+				</span>
+				<h2 class="pw-display-l mt-0.5 text-on-surface-dark">TOP MATCHES FOR YOUR WINDOW</h2>
 			</div>
 			<span class="pw-mono text-xs uppercase text-outline-subtle">
-				BASED ON {expedition.state.profile.availableMinutes} MIN WINDOW
+				WINDOW: {expedition.state.profile.availableMinutes} MIN
 			</span>
 		</div>
 
-		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+		<div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
 			{#each expedition.recommendedMissions.slice(0, 2) as pick (pick.mission.id)}
 				<div
-					class="flex items-center justify-between gap-3 border border-outline-subtle/40 bg-surface-dark p-4"
+					class="flex items-center justify-between gap-4 border-2 border-outline-subtle/50 bg-surface-dark p-4"
 				>
 					<div>
-						<span class="pw-mono text-[11px] uppercase text-accent">
-							{pick.mission.code} · {loc(pick.mission.globalContext.cityLabel, expedition.locale)} · {pick
-								.mission.durationMinutes} MIN
+						<span class="pw-mono text-[11px] font-bold uppercase text-accent">
+							{pick.mission.code} · {loc(pick.mission.globalContext.cityLabel, expedition.locale)} ·
+							{pick.mission.durationMinutes} MIN · {pick.score.total}% FIT
 						</span>
-						<h3 class="mt-1 text-base font-bold text-on-surface-dark">
-							{loc(pick.mission.title, expedition.locale)}
+						<h3 class="pw-display mt-1 text-3xl leading-none text-on-surface-dark">
+							{loc(pick.mission.title, expedition.locale).toUpperCase()}
 						</h3>
-						<p class="mt-0.5 text-xs text-outline-subtle">
+						<p class="mt-1 text-xs text-outline-subtle">
 							{loc(pick.score.reason, expedition.locale)}
 						</p>
 					</div>
-					<a href="/missions/{pick.mission.id}" class="pw-btn pw-btn-primary shrink-0 text-xs">
+					<a
+						href="/missions/{pick.mission.id}"
+						onclick={() => audio.tap()}
+						class="pw-btn pw-btn-primary shrink-0 text-xs"
+					>
 						OPEN
 					</a>
 				</div>

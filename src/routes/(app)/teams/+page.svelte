@@ -57,21 +57,27 @@
 </svelte:head>
 
 <div class="space-y-8" bind:this={rootEl}>
-	<!-- 1:1 STITCH TEAMS HERO -->
+	<!-- 05 // TEAMS HERO -->
 	<section
 		data-stagger
-		class="flex flex-col gap-4 border-b-2 border-outline pb-6 md:flex-row md:items-end md:justify-between"
+		class="relative flex flex-col gap-4 border-b-2 border-outline pb-7 md:flex-row md:items-end md:justify-between"
 	>
-		<div>
-			<span
-				class="pw-mono inline-block bg-secondary px-2.5 py-1 text-xs uppercase text-on-secondary"
-			>
-				01 // COLLABORATIVE EXPEDITIONS
+		<span
+			aria-hidden="true"
+			class="pw-watermark pointer-events-none absolute -top-6 right-20 z-0 hidden lg:block"
+		>
+			05
+		</span>
+
+		<div class="relative z-10">
+			<span data-sticker class="pw-sticker bg-surface-dark text-accent">
+				YEN CREW STANDINGS // 05
 			</span>
-			<h1 class="pw-display mt-3 text-[54px] leading-[0.92] text-on-surface sm:text-[76px]">
-				NO EXPLORER MOVES <span
+			<h1 class="pw-display-xl mt-3 text-on-surface">
+				NO EXPLORER MOVES
+				<span
 					data-hero-highlight
-					class="inline-block bg-surface-dark px-2.5 text-primary"
+					class="inline-block border-2 border-outline bg-surface-dark px-3 text-primary shadow-[5px_5px_0px_#FF5938]"
 				>
 					ALONE.
 				</span>
@@ -81,20 +87,20 @@
 			</p>
 		</div>
 
-		<div class="pw-mono border-l-2 border-outline pl-4 text-xs uppercase">
+		<div class="pw-mono relative z-10 border-l-2 border-outline pl-4 text-xs uppercase">
 			<div class="text-on-surface-muted">COMPETITION PERIOD</div>
 			<div class="font-bold text-on-surface">IDN FEST 2026 // CYCLE Q4</div>
-			<div class="text-secondary">
+			<div class="font-bold text-secondary">
 				YOUR CREW RANK: {expedition.activeTeam ? `#0${expedition.activeTeam.rank}` : 'UNASSIGNED'}
 			</div>
 		</div>
 	</section>
 
-	<!-- MY CREW + DIRECTORY (1:1 STITCH) -->
+	<!-- MY CREW + DIRECTORY -->
 	<section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
 		<div class="space-y-5 lg:col-span-5">
 			{#if expedition.activeTeam}
-				<div class="pw-card-shadow p-6">
+				<div class="pw-crop-frame pw-card-shadow p-6">
 					<div class="flex items-start justify-between border-b-2 border-outline pb-3">
 						<div>
 							<span

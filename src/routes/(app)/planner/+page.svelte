@@ -142,82 +142,102 @@
 </svelte:head>
 
 <div class="space-y-8" bind:this={rootEl}>
-	<!-- 1:1 STITCH PLANNER HERO -->
+	<!-- 06 // FOCUS STATION HERO -->
 	<section
 		data-stagger
-		class="flex flex-col gap-4 border-b-2 border-outline pb-6 md:flex-row md:items-end md:justify-between"
+		class="relative flex flex-col gap-4 border-b-2 border-outline pb-7 md:flex-row md:items-end md:justify-between"
 	>
-		<div>
-			<span
-				class="pw-mono inline-block bg-secondary px-2.5 py-1 text-xs uppercase text-on-secondary"
-			>
-				01 // DAILY PLANNER & FOCUS INSTRUMENT
-			</span>
-			<h1 class="pw-display mt-3 text-[52px] leading-[0.92] text-on-surface sm:text-[72px]">
+		<span
+			aria-hidden="true"
+			class="pw-watermark pointer-events-none absolute -top-6 right-20 z-0 hidden lg:block"
+		>
+			06
+		</span>
+
+		<div class="relative z-10">
+			<span data-sticker class="pw-sticker bg-surface-dark text-accent"> FOCUS STATION // 06 </span>
+			<h1 class="pw-display-xl mt-3 text-on-surface">
 				{#if expedition.locale === 'id'}
 					ATUR WAKTU UNTUK<br />
-					<span data-hero-highlight class="inline-block bg-surface-dark px-2.5 text-primary">
+					<span
+						data-hero-highlight
+						class="inline-block border-2 border-outline bg-surface-dark px-3 text-primary shadow-[5px_5px_0px_#FF5938]"
+					>
 						PENEMUAN BARUMU.
 					</span>
 				{:else}
 					MAKE ROOM FOR YOUR<br />
 					NEXT
-					<span data-hero-highlight class="inline-block bg-surface-dark px-2.5 text-primary">
+					<span
+						data-hero-highlight
+						class="inline-block border-2 border-outline bg-surface-dark px-3 text-primary shadow-[5px_5px_0px_#FF5938]"
+					>
 						DISCOVERY.
 					</span>
 				{/if}
 			</h1>
 		</div>
 
-		<div class="flex gap-8">
-			<div>
+		<div class="relative z-10 flex gap-8">
+			<div class="border-l-2 border-outline pl-4">
 				<span class="pw-mono text-[11px] uppercase text-on-surface-muted">AVAILABLE TODAY</span>
-				<div class="pw-display text-5xl text-on-surface">
+				<div class="pw-display text-6xl leading-none text-on-surface">
 					{expedition.state.profile.availableMinutes} MIN
 				</div>
 			</div>
-			<div>
+			<div class="border-l-2 border-outline pl-4">
 				<span class="pw-mono text-[11px] uppercase text-on-surface-muted">DAILY STATUS</span>
-				<div class="pw-display text-5xl text-secondary">
+				<div class="pw-display text-6xl leading-none text-secondary">
 					{expedition.completedCount} / {expedition.totalMissionsCount}
 				</div>
 			</div>
 		</div>
 	</section>
 
-	<!-- 02 // ADAPTIVE DAILY RECOMMENDATION + 03 // FOCUS INSTRUMENT (1:1 STITCH) -->
+	<!-- 02 // ADAPTIVE FOCUS TICKET + 03 // FOCUS INSTRUMENT -->
 	<section data-stagger class="grid grid-cols-1 gap-6 lg:grid-cols-12">
 		<div
-			class="flex flex-col justify-between border-2 border-outline bg-primary-tint p-6 lg:col-span-7"
+			class="pw-crop-frame pw-card-shadow flex flex-col justify-between overflow-hidden lg:col-span-7"
 		>
 			<div>
-				<div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline pb-3">
+				<div
+					class="pw-halftone flex flex-wrap items-center justify-between gap-2 border-b-2 border-outline bg-surface px-6 py-3"
+				>
 					<span class="pw-mono text-xs font-bold uppercase text-on-surface">
-						02 // ADAPTIVE DAILY RECOMMENDATION
+						02 // ADAPTIVE FOCUS TICKET
 					</span>
-					<span class="pw-mono border border-outline bg-surface-card px-2 py-0.5 text-xs uppercase">
-						{activeFocusMission.mission.durationMinutes} MIN · +{activeFocusMission.mission.points} PTS
+					<span class="pw-sticker pw-sticker-right bg-accent text-on-accent">
+						{activeFocusMission.mission.durationMinutes} MIN · +{activeFocusMission.mission.points}
+						PTS
 					</span>
 				</div>
 
-				<h2 class="mt-4 text-2xl font-bold text-on-surface">
-					{activeFocusMission.mission.code}: {loc(
-						activeFocusMission.mission.title,
-						expedition.locale
-					)}
-				</h2>
-				<p class="mt-2 text-sm text-on-surface">
-					<strong>Why today:</strong>
-					{loc(activeFocusMission.score.reason, expedition.locale)}
-				</p>
+				<div class="p-6">
+					<span class="pw-mono text-xs font-bold uppercase text-secondary">
+						{activeFocusMission.mission.code} // {loc(
+							activeFocusMission.mission.globalContext.cityLabel,
+							expedition.locale
+						).toUpperCase()}
+					</span>
+					<h2 class="pw-display mt-1 text-4xl leading-none text-on-surface sm:text-5xl">
+						{loc(activeFocusMission.mission.title, expedition.locale).toUpperCase()}
+					</h2>
+					<p class="mt-3 text-sm text-on-surface-muted">
+						<strong class="text-on-surface">Why today:</strong>
+						{loc(activeFocusMission.score.reason, expedition.locale)}
+					</p>
+				</div>
 			</div>
 
 			<div
-				class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-outline pt-4"
+				class="pw-ticket-perforation flex flex-wrap items-center justify-between gap-3 bg-surface-card px-6 py-4"
 			>
-				<span class="pw-mono text-xs uppercase text-on-surface-muted">
-					{loc(activeFocusMission.mission.globalContext.cityLabel, expedition.locale).toUpperCase()} CORRIDOR
-				</span>
+				<div class="flex items-center gap-3">
+					<div class="pw-barcode hidden h-8 w-14 sm:block" aria-hidden="true"></div>
+					<span class="pw-mono text-xs uppercase text-on-surface-muted">
+						{activeFocusMission.mission.globalContext.coordinates}
+					</span>
+				</div>
 				<div class="flex gap-2">
 					<a
 						href="/missions/{activeFocusMission.mission.id}"
@@ -231,7 +251,7 @@
 							loadInTimer(activeFocusMission.mission.id, activeFocusMission.mission.code)}
 						class="pw-btn pw-btn-primary text-xs"
 					>
-						LOAD IN FOCUS TIMER
+						LOAD IN TIMER
 					</button>
 				</div>
 			</div>

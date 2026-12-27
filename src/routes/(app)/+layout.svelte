@@ -14,11 +14,17 @@
 		Users,
 		X
 	} from 'lucide-svelte';
+	import { onMount, tick } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 	let mobileDrawerOpen = $state(false);
+	let navEl = $state<HTMLElement | null>(null);
+	let indicatorX = $state(0);
+	let indicatorW = $state(0);
+	let indicatorReady = $state(false);
+	let indicatorAnimated = $state(false);
 
 	let navItems = $derived([
 		{ href: '/dashboard', label: expedition.dict.nav.dashboard, icon: LayoutDashboard },
@@ -39,17 +45,50 @@
 		return path === href || path.startsWith(`${href}/`);
 	}
 
+	async function syncNavIndicator() {
+		await tick();
+		if (!navEl) return;
+		const activeEl = navEl.querySelector<HTMLElement>('a[aria-current="page"]');
+		if (!activeEl) {
+			indicatorReady = false;
+			return;
+		}
+		indicatorX = activeEl.offsetLeft;
+		indicatorW = activeEl.offsetWidth;
+		indicatorReady = true;
+		if (!indicatorAnimated && typeof window !== 'undefined') {
+			window.requestAnimationFrame(() => {
+				indicatorAnimated = true;
+			});
+		}
+	}
+
+	$effect(() => {
+		const _path = page.url.pathname;
+		const _locale = expedition.locale;
+		if (_path || _locale) {
+			void syncNavIndicator();
+		}
+	});
+
+	onMount(() => {
+		void syncNavIndicator();
+		const onResize = () => void syncNavIndicator();
+		window.addEventListener('resize', onResize);
+		return () => window.removeEventListener('resize', onResize);
+	});
+
 	let dispatchLabel = $derived.by(() => {
 		const p = page.url.pathname;
-		if (p.startsWith('/dashboard')) return 'EXPEDITION CONTROL // LOG 042';
-		if (p.startsWith('/explore')) return 'EXPEDITION DATABASE // 001';
-		if (p.startsWith('/missions')) return 'MISSION BRIEFING // EXECUTION';
-		if (p.startsWith('/journey')) return 'PERSONAL EXPEDITION // JOURNEY 001';
-		if (p.startsWith('/passport')) return 'PASSPORT NO. PW-2026-0841 // VERIFIED';
-		if (p.startsWith('/teams')) return 'CYCLE Q4 // GLOBAL EXPEDITION STANDINGS';
-		if (p.startsWith('/planner')) return 'FIELD NOTEBOOK // DAILY FOCUS STATION';
+		if (p.startsWith('/dashboard')) return '01 // THE EXPEDITION BOARD';
+		if (p.startsWith('/explore')) return '02 // THE MISSION ARCHIVE';
+		if (p.startsWith('/missions')) return 'MISSION BRIEFING // FIELD EXECUTION';
+		if (p.startsWith('/journey')) return '03 // THE LIVING ATLAS';
+		if (p.startsWith('/passport')) return '04 // THE FIELD ARCHIVE';
+		if (p.startsWith('/teams')) return '05 // YEN CREW STANDINGS';
+		if (p.startsWith('/planner')) return '06 // FOCUS STATION';
 		if (p.startsWith('/settings')) return 'EXPLORER DOSSIER // PW-2026-0841';
-		return 'PATHWISE // YOUNG EXPLORERS NETWORK';
+		return 'PATHWISE // THE UNCONVENTIONAL ATLAS';
 	});
 
 	let initials = $derived(
@@ -63,8 +102,8 @@
 	let levelNumber = $derived(Math.max(1, Math.floor(expedition.totalPoints / 100) + 1));
 </script>
 
-<div class="flex min-h-screen flex-col bg-surface pb-16 text-on-surface md:pb-0">
-	<!-- 1:1 STITCH EDITORIAL MASTHEAD -->
+<div class="flex min-h-screen flex-col pb-16 text-on-surface md:pb-0">
+	<!-- UNCONVENTIONAL ATLAS MASTHEAD -->
 	<header class="no-print sticky top-0 z-30 border-b-2 border-outline bg-surface">
 		<!-- TOP COORDINATE DISPATCH STRIP -->
 		<div class="border-b border-outline bg-surface-dark text-on-surface-dark">
@@ -91,29 +130,42 @@
 			</div>
 		</div>
 
-		<!-- MAIN NAVIGATION BAR -->
+		<!-- MAIN NAVIGATION BAR WITH SLIDING SIGNAL LIME INDICATOR -->
 		<div class="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3 md:px-12">
 			<a href="/dashboard" class="flex shrink-0 items-center gap-2 text-on-surface no-underline">
-				<span class="pw-display text-[32px] leading-none md:text-[42px]">PATHWISE</span>
+				<span class="pw-display text-[34px] leading-none md:text-[44px]">PATHWISE</span>
 				<span
-					class="pw-mono hidden border border-outline bg-primary-tint px-1.5 py-0.5 text-[11px] uppercase tracking-wider text-on-surface sm:inline-block"
+					class="pw-mono hidden border-2 border-outline bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-on-primary sm:inline-block"
 				>
-					Langkah Dunia
+					ATLAS 26
 				</span>
 			</a>
 
-			<nav aria-label="Primary Expedition Navigation" class="hidden items-center gap-1 xl:flex">
+			<nav
+				bind:this={navEl}
+				aria-label="Primary Expedition Navigation"
+				class="relative hidden items-center gap-1 xl:flex"
+			>
+				<span
+					class="pw-nav-indicator {indicatorAnimated ? 'is-animated' : ''}"
+					aria-hidden="true"
+					style="transform: translateX({indicatorX}px); width: {indicatorW}px; opacity: {indicatorReady
+						? 1
+						: 0};"
+				></span>
+
 				{#each navItems as item (item.href)}
 					<a
 						href={item.href}
+						onclick={() => audio.tap()}
 						aria-current={isActive(item.href) ? 'page' : undefined}
-						class="px-3.5 py-1.5 text-sm font-bold uppercase tracking-wide transition-colors {isActive(
+						class="relative z-10 px-3.5 py-1.5 text-sm font-bold uppercase tracking-wide transition-colors {isActive(
 							item.href
 						)
-							? 'border-2 border-outline bg-accent text-on-accent'
-							: item.href === '/planner'
-								? 'border-2 border-transparent text-secondary hover:border-outline hover:bg-secondary-tint'
-								: 'border-2 border-transparent text-on-surface hover:border-outline hover:bg-surface-card'}"
+							? indicatorReady
+								? 'text-on-accent'
+								: 'border-2 border-outline bg-accent text-on-accent'
+							: 'border-2 border-transparent text-on-surface hover:text-secondary'}"
 					>
 						{item.label}
 					</a>
@@ -149,7 +201,7 @@
 					}}
 					aria-label="Toggle navigation menu"
 					aria-expanded={mobileDrawerOpen}
-					class="inline-flex h-10 w-10 items-center justify-center border-2 border-outline bg-surface-card text-on-surface hover:bg-accent xl:hidden"
+					class="inline-flex h-11 w-11 items-center justify-center border-2 border-outline bg-surface-card text-on-surface hover:bg-accent xl:hidden"
 				>
 					{#if mobileDrawerOpen}
 						<X class="h-5 w-5" aria-hidden="true" />
@@ -166,7 +218,10 @@
 					{#each navItems as item (item.href)}
 						<a
 							href={item.href}
-							onclick={() => (mobileDrawerOpen = false)}
+							onclick={() => {
+								audio.tap();
+								mobileDrawerOpen = false;
+							}}
 							class="border-2 border-outline px-4 py-2.5 text-sm font-bold uppercase {isActive(
 								item.href
 							)
@@ -178,7 +233,10 @@
 					{/each}
 					<a
 						href="/settings"
-						onclick={() => (mobileDrawerOpen = false)}
+						onclick={() => {
+							audio.tap();
+							mobileDrawerOpen = false;
+						}}
 						class="border-2 border-outline bg-surface-dark px-4 py-2.5 text-sm font-bold uppercase text-on-surface-dark"
 					>
 						{expedition.dict.nav.settings}
@@ -190,7 +248,7 @@
 
 	<main class="mx-auto w-full max-w-[1600px] flex-1 px-4 py-8 md:px-12 md:py-10">
 		{#key page.url.pathname}
-			<div in:fly={{ y: 12, duration: 220 }}>
+			<div in:fly={{ x: -14, duration: 240 }}>
 				{@render children()}
 			</div>
 		{/key}
@@ -200,7 +258,7 @@
 		<div
 			class="pw-mono mx-auto flex max-w-[1600px] flex-col gap-2 px-4 py-4 text-[11px] uppercase text-on-surface-muted md:flex-row md:items-center md:justify-between md:px-12"
 		>
-			<span>PATHWISE — LANGKAH DUNIA // EDITION 2026</span>
+			<span>PATHWISE // THE UNCONVENTIONAL ATLAS · EDITION 2026</span>
 			<div class="flex flex-wrap items-center gap-4">
 				<span class="hidden sm:inline">{expedition.dict.common.localDemoNotice}</span>
 				<a
@@ -227,6 +285,7 @@
 		{#each navItems.slice(0, 5) as item (item.href)}
 			<a
 				href={item.href}
+				onclick={() => audio.tap()}
 				aria-current={isActive(item.href) ? 'page' : undefined}
 				class="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-bold uppercase {isActive(
 					item.href

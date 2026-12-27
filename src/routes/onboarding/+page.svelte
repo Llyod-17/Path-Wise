@@ -112,17 +112,18 @@
 
 	<main class="mx-auto w-full max-w-[1600px] flex-1 px-4 py-10 md:px-12">
 		<div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
-			<!-- Left Column: Hero + Onboarding Form (1:1 Stitch) -->
+			<!-- Left Column: Hero + Onboarding Form -->
 			<div data-stagger class="space-y-6 lg:col-span-6">
-				<span
-					class="pw-mono inline-block bg-secondary px-2.5 py-1 text-xs uppercase text-on-secondary"
-				>
+				<span data-sticker class="pw-sticker bg-surface-dark text-accent">
 					EXPEDITION ASSIGNMENT // ONBOARDING
 				</span>
 
-				<h1 class="pw-display text-[56px] leading-[0.92] text-on-surface sm:text-[78px]">
+				<h1 class="pw-display-xl text-on-surface">
 					EVERY SKILL STARTS<br />
-					<span data-hero-highlight class="inline-block bg-surface-dark px-2 text-primary">
+					<span
+						data-hero-highlight
+						class="inline-block border-2 border-outline bg-surface-dark px-3 text-primary shadow-[5px_5px_0px_#FF5938]"
+					>
 						SOMEWHERE.
 					</span>
 				</h1>
@@ -238,32 +239,38 @@
 				</form>
 			</div>
 
-			<!-- Right Column: Framed Onboarding Atlas Illustration + Sample Ticket (1:1 Stitch) -->
+			<!-- Right Column: Risograph Halftone Atlas Plate + Perforated Sample Ticket -->
 			<div class="space-y-4 lg:col-span-6">
-				<div class="pw-card p-3">
+				<div
+					class="pw-crop-frame pw-halftone pw-riso-hover border-2 border-outline bg-surface-card p-3 shadow-[6px_6px_0px_#191919]"
+				>
 					<img
 						src="/images/atlas-onboarding.png"
 						alt="PathWise expedition world atlas"
 						width="800"
 						height="600"
-						class="h-auto w-full border border-outline object-cover"
+						fetchpriority="high"
+						class="h-auto w-full border-2 border-outline object-cover"
 					/>
 				</div>
 
-				<div class="pw-card flex items-center justify-between gap-3 p-4">
+				<div class="pw-card-shadow flex items-center justify-between gap-3 p-4">
 					<div>
-						<span class="pw-mono text-xs uppercase text-secondary">
-							SAMPLE TICKET // {sampleMission.code}
+						<span class="pw-mono text-xs font-bold uppercase text-secondary">
+							FIRST TICKET // {sampleMission.code}
 						</span>
-						<h3 class="mt-0.5 text-base font-bold text-on-surface">
-							{loc(sampleMission.title, expedition.locale)}
+						<h3 class="pw-display mt-0.5 text-3xl leading-none text-on-surface">
+							{loc(sampleMission.title, expedition.locale).toUpperCase()}
 						</h3>
 					</div>
-					<span
-						class="pw-mono border border-outline bg-accent px-2.5 py-1 text-xs font-bold text-on-accent"
-					>
-						+{sampleMission.points} PTS
-					</span>
+					<div class="flex items-center gap-3">
+						<div class="pw-barcode hidden h-8 w-12 sm:block" aria-hidden="true"></div>
+						<span
+							class="pw-mono border-2 border-outline bg-accent px-2.5 py-1 text-xs font-bold text-on-accent"
+						>
+							+{sampleMission.points} PTS
+						</span>
+					</div>
 				</div>
 			</div>
 		</div>

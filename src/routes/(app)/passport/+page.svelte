@@ -9,12 +9,13 @@
 	import { toasts } from '#lib/stores/toast.svelte';
 	import type { MissionCategory } from '#lib/types/domain';
 	import { animateCounter, animateShowcaseHero } from '#lib/utils/motion';
-	import { Check, Copy, Printer } from 'lucide-svelte';
+	import { ArrowUpRight, Check, Copy, Printer } from 'lucide-svelte';
 	import { onMount } from 'svelte';
 
 	let rootEl: HTMLElement | null = null;
 	let missionsCounterEl: HTMLElement | null = null;
 	let pointsCounterEl: HTMLElement | null = null;
+	let heroPointsEl: HTMLElement | null = null;
 	let copied = $state(false);
 
 	let savedCards = $derived(
@@ -39,8 +40,8 @@
 
 	function catBadgeStyle(cat: MissionCategory): string {
 		if (cat === 'technology') return 'bg-secondary text-on-secondary';
-		if (cat === 'language') return 'bg-primary-tint text-on-surface border border-outline';
-		return 'bg-accent text-on-accent border border-outline';
+		if (cat === 'language') return 'bg-primary text-on-primary';
+		return 'bg-surface-dark text-accent';
 	}
 
 	function printPassport() {
@@ -51,7 +52,7 @@
 	async function copyPassportSummary() {
 		audio.tap();
 		const lines = [
-			`PATHWISE — LANGKAH DUNIA // OFFICIAL EXPLORER PASSPORT`,
+			`PATHWISE // THE FIELD ARCHIVE · OFFICIAL EXPLORER PASSPORT`,
 			`EXPLORER: ${expedition.state.profile.displayName || 'Explorer'}`,
 			`POINTS: ${expedition.totalPoints} PTS`,
 			`STAMPS: ${expedition.completedCount}/${expedition.totalMissionsCount}`,
@@ -64,6 +65,18 @@
 			setTimeout(() => (copied = false), 2200);
 		} catch {
 			copied = false;
+		}
+	}
+
+	function formatDate(iso: string): string {
+		try {
+			return new Date(iso).toLocaleDateString('en-GB', {
+				day: '2-digit',
+				month: 'short',
+				year: 'numeric'
+			});
+		} catch {
+			return iso;
 		}
 	}
 
@@ -81,44 +94,65 @@
 	$effect(() => {
 		const pts = expedition.totalPoints;
 		if (pointsCounterEl) animateCounter(pointsCounterEl, pts, { duration: 0.8 });
+		if (heroPointsEl) animateCounter(heroPointsEl, pts, { duration: 0.85 });
 	});
-
-	function formatDate(iso: string): string {
-		try {
-			return new Date(iso).toLocaleDateString('en-GB', {
-				day: '2-digit',
-				month: 'short',
-				year: 'numeric'
-			});
-		} catch {
-			return iso;
-		}
-	}
 </script>
 
 <svelte:head>
-	<title>PathWise — Explorer Passport</title>
+	<title>PathWise — The Field Archive | Explorer Passport</title>
 </svelte:head>
 
-<div class="space-y-8" bind:this={rootEl}>
-	<!-- 1:1 STITCH BLACK OFFICIAL CREDENTIAL HERO -->
+<div class="space-y-10" bind:this={rootEl}>
+	<!-- 04 // THE FIELD ARCHIVE: BLACK HALFTONE CREDENTIAL HERO + GIANT TOTAL POINTS -->
 	<section
 		data-stagger
-		class="print-passport-sheet border-2 border-outline bg-surface-dark p-6 text-on-surface-dark sm:p-10"
+		class="print-passport-sheet pw-crop-frame pw-halftone-lime relative overflow-hidden border-2 border-outline bg-surface-dark p-6 text-on-surface-dark shadow-[6px_6px_0px_#191919] sm:p-10"
 	>
-		<div class="grid grid-cols-1 items-end gap-6 lg:grid-cols-12">
+		<span
+			aria-hidden="true"
+			class="pw-watermark-dark pointer-events-none absolute -top-6 right-6 z-0 hidden md:block"
+		>
+			04
+		</span>
+
+		<div class="relative z-10 grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
 			<div class="lg:col-span-7">
-				<span class="pw-mono text-xs uppercase text-accent">
-					OFFICIAL EXPEDITION CREDENTIAL // PW-2026-0841
-				</span>
-				<h1 class="pw-display mt-2 text-[56px] leading-[0.92] text-on-surface-dark sm:text-[84px]">
+				<div class="flex flex-wrap items-center gap-3">
+					<span data-sticker class="pw-sticker bg-accent text-on-accent">
+						THE FIELD ARCHIVE // PW-2026-0841
+					</span>
+					<span class="pw-mono text-xs uppercase text-outline-subtle">
+						OFFICIAL EXPEDITION PASSPORT
+					</span>
+				</div>
+
+				<h1 class="pw-display-xl mt-4 text-on-surface-dark">
 					THE WORLD KEEPS<br />
-					<span class="text-primary">YOUR RECORD.</span>
+					<span data-hero-highlight class="inline-block text-primary">YOUR RECORD.</span>
 				</h1>
+
+				<!-- Giant Total Points Architectural Strip -->
+				<div class="mt-6 flex flex-wrap items-end gap-8 border-t border-outline-subtle/30 pt-5">
+					<div>
+						<span class="pw-mono text-[10px] uppercase text-outline-subtle">TOTAL POINTS</span>
+						<div class="flex items-baseline gap-2">
+							<span
+								bind:this={heroPointsEl}
+								class="pw-display text-7xl leading-none text-accent sm:text-8xl"
+							>
+								{expedition.totalPoints}
+							</span>
+							<span class="pw-mono text-xs font-bold uppercase text-outline-subtle">
+								/ 1,100 PTS
+							</span>
+						</div>
+					</div>
+					<div class="pw-barcode hidden h-12 w-24 invert sm:block" aria-hidden="true"></div>
+				</div>
 			</div>
 
-			<div class="space-y-4 lg:col-span-5">
-				<div class="pw-mono space-y-1.5 border-l-2 border-outline-subtle/40 pl-4 text-xs uppercase">
+			<div class="space-y-5 lg:col-span-5">
+				<div class="pw-mono space-y-2 border-l-2 border-accent pl-4 text-xs uppercase">
 					<div class="flex justify-between gap-4">
 						<span class="text-outline-subtle">EXPLORER</span>
 						<span class="font-bold text-on-surface-dark">
@@ -138,8 +172,10 @@
 						</span>
 					</div>
 					<div class="flex justify-between gap-4">
-						<span class="text-outline-subtle">STATUS</span>
-						<span class="font-bold text-accent">VERIFIED ARCHIVE</span>
+						<span class="text-outline-subtle">STAMPS</span>
+						<span class="font-bold text-accent">
+							{String(expedition.completedCount).padStart(2, '0')} / 09 VERIFIED
+						</span>
 					</div>
 				</div>
 
@@ -170,34 +206,40 @@
 		</div>
 	</section>
 
-	<!-- 01 // PASSPORT VISAS & MILESTONES — ACHIEVEMENT STAMPS (1:1 STITCH) -->
-	<section data-scroll-band class="print-passport-sheet pw-card p-6">
-		<div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-outline pb-4">
+	<!-- 01 // STAMP COLLECTION (HAND-STAMPED RISOGRAPH PAPER SPREAD) -->
+	<section
+		data-scroll-band
+		class="print-passport-sheet pw-crop-frame pw-halftone border-2 border-outline bg-surface-card p-6 shadow-[5px_5px_0px_#191919]"
+	>
+		<div
+			class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-outline bg-surface-card px-4 py-3"
+		>
 			<div>
-				<span class="pw-mono text-xs uppercase text-on-surface-muted">
+				<span class="pw-mono text-xs font-bold uppercase text-secondary">
 					01 // PASSPORT VISAS & MILESTONES
 				</span>
-				<h2 class="pw-display mt-0.5 text-4xl text-on-surface">ACHIEVEMENT STAMPS</h2>
+				<h2 class="pw-display-l mt-0.5 text-on-surface">STAMP COLLECTION</h2>
 			</div>
-			<span
-				class="pw-mono rounded-full border-2 border-dashed border-outline bg-accent px-3 py-1 text-xs font-bold uppercase text-on-accent"
-			>
-				{String(expedition.completedCount).padStart(2, '0')} STAMPS VERIFIED
+			<span class="pw-sticker bg-accent text-on-accent">
+				{String(expedition.completedCount).padStart(2, '0')} OF 09 CLEARED
 			</span>
 		</div>
 
-		<div class="mt-6 grid grid-cols-2 justify-items-center gap-5 sm:grid-cols-3 md:grid-cols-5">
+		<div class="mt-8 grid grid-cols-2 justify-items-center gap-6 sm:grid-cols-3 md:grid-cols-5">
 			{#each MISSIONS as mission (mission.id)}
 				<a
 					href="/missions/{mission.id}"
-					class="flex flex-col items-center gap-2 text-center no-underline"
+					onclick={() => audio.tap()}
+					class="flex flex-col items-center gap-2.5 text-center no-underline"
 				>
 					<PassportStamp
 						{mission}
 						unlocked={Boolean(expedition.state.completions[mission.id])}
 						completedAt={expedition.state.completions[mission.id]?.completedAt}
 					/>
-					<span class="max-w-[140px] truncate text-xs font-bold text-on-surface">
+					<span
+						class="max-w-[144px] truncate bg-surface-card px-1.5 text-xs font-bold text-on-surface"
+					>
 						{loc(mission.title, expedition.locale)}
 					</span>
 				</a>
@@ -205,30 +247,35 @@
 		</div>
 	</section>
 
-	<!-- 02 // SKILL COLLECTION + 03 // EXPEDITION RECORD (1:1 STITCH) -->
+	<!-- 02 // CATEGORY PROGRESS + 03 // ARCHIVAL METRICS -->
 	<section data-scroll-band class="grid grid-cols-1 gap-6 lg:grid-cols-12">
 		<div class="print-passport-sheet pw-card p-6 lg:col-span-7">
-			<span class="pw-mono text-xs uppercase text-on-surface-muted">
+			<span class="pw-mono text-xs font-bold uppercase text-secondary">
 				02 // DEVELOPED CAPABILITIES
 			</span>
-			<h2 class="pw-display mt-0.5 border-b-2 border-outline pb-3 text-4xl text-on-surface">
-				SKILL COLLECTION
+			<h2 class="pw-display-l mt-0.5 border-b-2 border-outline pb-3 text-on-surface">
+				CATEGORY PROGRESS
 			</h2>
 
-			<div class="mt-4 divide-y divide-outline-subtle">
+			<div class="mt-4 divide-y-2 divide-outline-subtle">
 				{#each expedition.categoryStats as stat (stat.category)}
 					<div class="flex items-center justify-between gap-4 py-4">
 						<div class="flex-1">
-							<span
-								class="pw-mono inline-block px-2 py-0.5 text-[11px] font-bold uppercase {catBadgeStyle(
-									stat.category
-								)}"
-							>
-								{stat.category}
-							</span>
-							<div class="mt-2 h-2.5 w-full overflow-hidden border border-outline bg-surface">
+							<div class="flex items-center justify-between gap-2">
+								<span
+									class="pw-mono inline-block border border-outline px-2 py-0.5 text-[11px] font-bold uppercase {catBadgeStyle(
+										stat.category
+									)}"
+								>
+									{stat.category}
+								</span>
+								<span class="pw-mono text-xs font-bold text-on-surface">
+									{stat.completed}/{stat.total} MISSIONS
+								</span>
+							</div>
+							<div class="mt-2.5 h-3 w-full overflow-hidden border-2 border-outline bg-surface">
 								<div
-									class="h-full w-full origin-left bg-surface-dark transition-transform duration-200"
+									class="h-full w-full origin-left bg-accent transition-transform duration-300"
 									style="transform: scaleX({stat.percent / 100})"
 								></div>
 							</div>
@@ -237,7 +284,7 @@
 							<div class="pw-display text-4xl leading-none text-on-surface">
 								LVL 0{stat.completed + 1}
 							</div>
-							<div class="pw-mono text-xs text-secondary">{stat.percent}% MASTERY</div>
+							<div class="pw-mono text-xs font-bold text-secondary">{stat.percent}%</div>
 						</div>
 					</div>
 				{/each}
@@ -245,32 +292,36 @@
 		</div>
 
 		<div class="print-passport-sheet pw-card p-6 lg:col-span-5">
-			<span class="pw-mono text-xs uppercase text-on-surface-muted">03 // ARCHIVAL METRICS</span>
-			<h2 class="pw-display mt-0.5 border-b-2 border-outline pb-3 text-4xl text-on-surface">
-				EXPEDITION RECORD
+			<span class="pw-mono text-xs font-bold uppercase text-on-surface-muted">
+				03 // ARCHIVAL METRICS
+			</span>
+			<h2 class="pw-display-l mt-0.5 border-b-2 border-outline pb-3 text-on-surface">
+				FIELD RECORD
 			</h2>
 
-			<div class="mt-6 grid grid-cols-2 gap-6">
-				<div class="border-l-2 border-outline pl-3">
-					<div class="pw-mono text-[11px] uppercase text-on-surface-muted">MISSIONS</div>
+			<div
+				class="mt-6 grid grid-cols-2 divide-x-2 divide-y-2 divide-outline border-2 border-outline"
+			>
+				<div class="p-4">
+					<div class="pw-mono text-[10px] uppercase text-on-surface-muted">MISSIONS</div>
 					<div bind:this={missionsCounterEl} class="pw-display mt-1 text-6xl text-on-surface">
 						{String(expedition.completedCount).padStart(2, '0')}
 					</div>
 				</div>
-				<div class="border-l-2 border-outline pl-3">
-					<div class="pw-mono text-[11px] uppercase text-on-surface-muted">CHECKPOINTS</div>
+				<div class="p-4">
+					<div class="pw-mono text-[10px] uppercase text-on-surface-muted">CHECKPOINTS</div>
 					<div class="pw-display mt-1 text-6xl text-on-surface">
 						{String(expedition.completedCount).padStart(2, '0')}/09
 					</div>
 				</div>
-				<div class="border-l-2 border-outline pl-3">
-					<div class="pw-mono text-[11px] uppercase text-on-surface-muted">TOTAL PTS</div>
+				<div class="p-4">
+					<div class="pw-mono text-[10px] uppercase text-on-surface-muted">TOTAL PTS</div>
 					<div bind:this={pointsCounterEl} class="pw-display mt-1 text-6xl text-secondary">
 						{expedition.totalPoints}
 					</div>
 				</div>
-				<div class="border-l-2 border-outline pl-3">
-					<div class="pw-mono text-[11px] uppercase text-on-surface-muted">SAVED CARDS</div>
+				<div class="p-4">
+					<div class="pw-mono text-[10px] uppercase text-on-surface-muted">SOUVENIRS</div>
 					<div class="pw-display mt-1 text-6xl text-on-surface">
 						{String(savedCards.length).padStart(2, '0')}
 					</div>
@@ -279,81 +330,108 @@
 		</div>
 	</section>
 
-	<!-- 04 // COMMUNITY CONTRIBUTION LEDGER (1:1 STITCH TABLE) -->
-	<section class="print-passport-sheet pw-card p-6">
+	<!-- 04 // CONTRIBUTION TIMELINE (DASHED VERTICAL ROUTE LOG — NOT A GENERIC TABLE) -->
+	<section data-scroll-band class="print-passport-sheet pw-card p-6">
 		<div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-outline pb-3">
-			<h2 class="pw-display text-4xl text-on-surface">04 // COMMUNITY CONTRIBUTION LEDGER</h2>
-			<span class="pw-mono text-xs uppercase text-on-surface-muted">VERIFIED PEER IMPACT</span>
+			<div>
+				<span class="pw-mono text-xs font-bold uppercase text-secondary">
+					04 // VERIFIED PEER IMPACT
+				</span>
+				<h2 class="pw-display-l text-on-surface">CONTRIBUTION TIMELINE</h2>
+			</div>
+			<span
+				class="pw-mono border-2 border-outline bg-surface px-2.5 py-1 text-xs font-bold uppercase"
+			>
+				{ledgerEntries.length} ENTRIES LOGGED
+			</span>
 		</div>
 
 		{#if ledgerEntries.length === 0}
-			<div class="mt-4 border-2 border-dashed border-outline-subtle bg-surface p-8 text-center">
-				<p class="text-sm font-bold text-on-surface">{expedition.dict.passport.emptyLedgerTitle}</p>
+			<div class="mt-5 border-2 border-dashed border-outline bg-surface p-8 text-center">
+				<p class="pw-display text-3xl text-on-surface">
+					{expedition.dict.passport.emptyLedgerTitle}
+				</p>
 				<p class="mt-1 text-xs text-on-surface-muted">{expedition.dict.passport.emptyLedgerDesc}</p>
-				<a href="/explore" class="no-print pw-btn pw-btn-primary mt-4 text-xs">EXPLORE MISSIONS</a>
+				<a href="/explore" class="no-print pw-btn pw-btn-primary mt-5 text-xs">EXPLORE ARCHIVE</a>
 			</div>
 		{:else}
-			<div class="mt-4 overflow-x-auto">
-				<table class="w-full border-collapse text-left text-xs">
-					<thead>
-						<tr
-							class="pw-mono border-b-2 border-outline text-[11px] uppercase text-on-surface-muted"
+			<div class="relative mt-6 ml-3 space-y-4 border-l-2 border-dashed border-outline pl-6">
+				{#each ledgerEntries as row (row.entry.missionId)}
+					<article
+						class="relative border-2 border-outline bg-surface-card p-4 transition-transform duration-150 hover:translate-x-1"
+					>
+						<span
+							aria-hidden="true"
+							class="absolute top-5 -left-[33px] inline-flex h-4 w-4 items-center justify-center border-2 border-outline bg-accent"
 						>
-							<th class="py-2.5 pr-4">CONTRIBUTION</th>
-							<th class="py-2.5 pr-4">DATE</th>
-							<th class="py-2.5 pr-4">TRACK</th>
-							<th class="py-2.5 pr-4">POINTS</th>
-							<th class="py-2.5 text-right">STATUS</th>
-						</tr>
-					</thead>
-					<tbody class="divide-y divide-outline-subtle">
-						{#each ledgerEntries as row (row.entry.missionId)}
-							<tr>
-								<td class="py-3.5 pr-4">
-									<a
-										href="/missions/{row.mission.id}"
-										class="font-bold text-on-surface hover:text-secondary hover:underline"
-									>
-										{loc(row.mission.title, expedition.locale)}
-									</a>
-									<p class="mt-0.5 text-[11px] text-on-surface-muted">{row.entry.reflectionNote}</p>
-								</td>
-								<td class="pw-mono py-3.5 pr-4 uppercase text-on-surface-muted">
-									{formatDate(row.entry.completedAt)}
-								</td>
-								<td class="pw-mono py-3.5 pr-4 uppercase">{row.mission.category}</td>
-								<td class="pw-mono py-3.5 pr-4 font-bold">+{row.entry.pointsAwarded} PTS</td>
-								<td class="py-3.5 text-right">
+							<Check class="h-2.5 w-2.5 text-on-accent" />
+						</span>
+
+						<div class="flex flex-wrap items-start justify-between gap-3">
+							<div>
+								<div class="pw-mono flex flex-wrap items-center gap-2 text-[11px] uppercase">
 									<span
-										class="pw-mono border border-outline bg-accent px-2 py-0.5 text-[10px] font-bold uppercase text-on-accent"
+										class="border border-outline px-1.5 py-0.5 font-bold {catBadgeStyle(
+											row.mission.category
+										)}"
 									>
-										VERIFIED
+										{row.mission.category}
 									</span>
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
+									<span class="font-bold text-secondary">
+										{row.mission.code} · {loc(
+											row.mission.globalContext.cityLabel,
+											expedition.locale
+										)}
+									</span>
+									<span class="text-on-surface-muted">{formatDate(row.entry.completedAt)}</span>
+								</div>
+
+								<a
+									href="/missions/{row.mission.id}"
+									class="pw-display mt-1.5 inline-flex items-center gap-1 text-3xl leading-none text-on-surface hover:text-secondary"
+								>
+									<span>{loc(row.mission.title, expedition.locale).toUpperCase()}</span>
+									<ArrowUpRight class="h-4 w-4" aria-hidden="true" />
+								</a>
+
+								<p class="mt-1.5 text-xs leading-relaxed text-on-surface-muted">
+									"{row.entry.reflectionNote}"
+								</p>
+							</div>
+
+							<div class="text-right">
+								<span
+									class="pw-mono inline-block border-2 border-outline bg-accent px-2.5 py-1 text-xs font-bold text-on-accent"
+								>
+									+{row.entry.pointsAwarded} PTS
+								</span>
+								<div class="pw-mono mt-1 text-[10px] uppercase text-on-surface-muted">
+									STAMP: {row.mission.stampCode}
+								</div>
+							</div>
+						</div>
+					</article>
+				{/each}
 			</div>
 		{/if}
 	</section>
 
 	{#if savedCards.length > 0}
-		<section class="print-passport-sheet pw-card p-6">
-			<h2 class="pw-display border-b-2 border-outline pb-2 text-3xl text-on-surface">
+		<section data-scroll-band class="print-passport-sheet pw-card p-6">
+			<h2 class="pw-display-l border-b-2 border-outline pb-2 text-on-surface">
 				05 // SAVED CULTURAL SOUVENIRS
 			</h2>
-			<div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+			<div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 				{#each savedCards as card (card.id)}
 					<div
-						class="flex flex-col justify-between gap-3 border-2 border-outline bg-primary-tint p-4"
+						class="pw-crop-frame flex flex-col justify-between gap-3 border-2 border-outline bg-surface p-4"
 					>
 						<div>
-							<p class="pw-display text-2xl text-on-surface">{card.expression}</p>
-							<p class="pw-mono mt-0.5 text-[11px] text-secondary">{card.pronunciation}</p>
-							<p class="mt-1 text-xs text-on-surface">{loc(card.meaning, expedition.locale)}</p>
+							<p class="pw-display text-3xl leading-none text-on-surface">{card.expression}</p>
+							<p class="pw-mono mt-1 text-[11px] font-bold text-secondary">{card.pronunciation}</p>
+							<p class="mt-1.5 text-xs text-on-surface">{loc(card.meaning, expedition.locale)}</p>
 						</div>
-						<div class="no-print border-t border-outline pt-3">
+						<div class="no-print pw-ticket-perforation pt-3">
 							<AudioPronunciationButton
 								id="passport-{card.id}"
 								text={card.expression}

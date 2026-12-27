@@ -38,6 +38,14 @@ body {
 	margin: 0;
 	padding: 0;
 	background-color: var(--pw-surface);
+	/* Archival print-paper stipple texture (<=3% ink density, crisp WCAG AA legibility) */
+	background-image:
+		radial-gradient(rgba(25, 25, 25, 0.045) 0.75px, transparent 0.75px),
+		radial-gradient(rgba(25, 25, 25, 0.025) 0.75px, transparent 0.75px);
+	background-size: 16px 16px;
+	background-position:
+		0 0,
+		8px 8px;
 	color: var(--pw-on-surface);
 	font-family: var(--pw-font-sans);
 	font-size: 14px;
@@ -45,6 +53,25 @@ body {
 	overflow-x: clip;
 	-webkit-font-smoothing: antialiased;
 	caret-color: var(--pw-primary);
+}
+
+::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+}
+
+::-webkit-scrollbar-track {
+	background: var(--pw-surface);
+	border-left: 2px solid var(--pw-outline);
+}
+
+::-webkit-scrollbar-thumb {
+	background: var(--pw-outline);
+	border: 2px solid var(--pw-surface);
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background: var(--pw-primary);
 }
 
 ::selection {
@@ -80,16 +107,80 @@ input:disabled {
 	text-orientation: mixed;
 }
 
+/* 01 // TYPOGRAPHY AS ARCHITECTURE */
 .pw-display {
 	font-family: var(--pw-font-display);
 	font-weight: 400;
-	letter-spacing: -0.01em;
-	line-height: 0.94;
+	letter-spacing: -0.015em;
+	line-height: 0.92;
+	overflow-wrap: break-word;
+	min-width: 0;
+}
+
+.pw-display-xl {
+	font-family: var(--pw-font-display);
+	font-weight: 400;
+	font-size: clamp(3.75rem, 9.4vw, 8.75rem);
+	line-height: 0.85;
+	letter-spacing: -0.02em;
+	overflow-wrap: break-word;
+	min-width: 0;
+}
+
+.pw-display-l {
+	font-family: var(--pw-font-display);
+	font-weight: 400;
+	font-size: clamp(2.75rem, 5.4vw, 5.5rem);
+	line-height: 0.88;
+	letter-spacing: -0.015em;
+	overflow-wrap: break-word;
+	min-width: 0;
+}
+
+.pw-watermark {
+	font-family: var(--pw-font-display);
+	font-size: clamp(6.5rem, 15vw, 13.5rem);
+	line-height: 0.78;
+	letter-spacing: -0.03em;
+	color: rgba(25, 25, 25, 0.065);
+	pointer-events: none;
+	user-select: none;
+}
+
+.pw-watermark-dark {
+	font-family: var(--pw-font-display);
+	font-size: clamp(6.5rem, 15vw, 13.5rem);
+	line-height: 0.78;
+	letter-spacing: -0.03em;
+	color: rgba(243, 235, 221, 0.065);
+	pointer-events: none;
+	user-select: none;
 }
 
 .pw-mono {
 	font-family: var(--pw-font-mono);
 	font-variant-numeric: tabular-nums;
+}
+
+/* 03 // DIGITAL COLLAGE & RISOGRAPH MATERIAL PRIMITIVES */
+.pw-halftone {
+	background-image: radial-gradient(rgba(25, 25, 25, 0.16) 1.1px, transparent 1.1px);
+	background-size: 6px 6px;
+}
+
+.pw-halftone-lime {
+	background-image: radial-gradient(rgba(216, 243, 106, 0.14) 1.1px, transparent 1.1px);
+	background-size: 7px 7px;
+}
+
+.pw-halftone-blue {
+	background-image: radial-gradient(rgba(48, 79, 254, 0.16) 1.1px, transparent 1.1px);
+	background-size: 6px 6px;
+}
+
+.pw-halftone-orange {
+	background-image: radial-gradient(rgba(255, 89, 56, 0.18) 1.1px, transparent 1.1px);
+	background-size: 6px 6px;
 }
 
 .pw-card {
@@ -102,10 +193,123 @@ input:disabled {
 	background-color: var(--pw-surface-card);
 	border: 2px solid var(--pw-outline);
 	border-radius: 0px;
-	box-shadow: 4px 4px 0px #191919;
+	box-shadow: 5px 5px 0px #191919;
 }
 
-/* Tactile Neo-Brutalist Child-Hover Lift (anti-flicker per impeccable/animate.md) */
+/* Risograph Registration Crop Frame */
+.pw-crop-frame {
+	position: relative;
+}
+
+.pw-crop-frame::before,
+.pw-crop-frame::after {
+	content: '+';
+	position: absolute;
+	font-family: var(--pw-font-mono);
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1;
+	color: var(--pw-outline);
+	pointer-events: none;
+	z-index: 15;
+}
+
+.pw-crop-frame::before {
+	top: -10px;
+	left: -8px;
+}
+
+.pw-crop-frame::after {
+	right: -8px;
+	bottom: -10px;
+}
+
+/* Avant-Garde Zine Sticker / Tape Tag */
+.pw-sticker {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	padding: 0.25rem 0.65rem;
+	border: 2px solid var(--pw-outline);
+	font-family: var(--pw-font-mono);
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	box-shadow: 3px 3px 0px #191919;
+	transform: rotate(-1.75deg);
+}
+
+.pw-sticker-right {
+	transform: rotate(1.75deg);
+}
+
+/* Risograph CMYK/Duotone Plate Color-Offset Hover */
+.pw-riso-hover {
+	transition:
+		transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+		box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pw-riso-hover:hover {
+	transform: translate(-2px, -2px);
+	box-shadow:
+		-3px -3px 0px var(--pw-secondary),
+		5px 5px 0px var(--pw-primary),
+		7px 7px 0px var(--pw-outline);
+}
+
+/* Mission Ticket Perforation & Barcode Stub */
+.pw-ticket-perforation {
+	border-top: 2px dashed var(--pw-outline);
+}
+
+@media (min-width: 640px) {
+	.pw-ticket-perforation-v {
+		border-left: 2px dashed var(--pw-outline);
+		position: relative;
+	}
+
+	.pw-ticket-perforation-v::before,
+	.pw-ticket-perforation-v::after {
+		content: '';
+		position: absolute;
+		left: -7px;
+		width: 12px;
+		height: 12px;
+		border-radius: 9999px;
+		background-color: var(--pw-surface);
+		border: 2px solid var(--pw-outline);
+	}
+
+	.pw-ticket-perforation-v::before {
+		top: -7px;
+	}
+
+	.pw-ticket-perforation-v::after {
+		bottom: -7px;
+	}
+}
+
+.pw-barcode {
+	background-image: repeating-linear-gradient(
+		90deg,
+		#191919 0px,
+		#191919 2px,
+		transparent 2px,
+		transparent 4px,
+		#191919 4px,
+		#191919 5px,
+		transparent 5px,
+		transparent 8px,
+		#191919 8px,
+		#191919 11px,
+		transparent 11px,
+		transparent 13px
+	);
+}
+
+/* Tactile Mission Ticket Tilt + Metadata Reveal (anti-flicker child-hover wrapper) */
 .pw-ticket-wrap {
 	display: block;
 }
@@ -113,18 +317,61 @@ input:disabled {
 .pw-ticket-surface {
 	height: 100%;
 	transition:
-		transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-		box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+		transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+		box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .pw-ticket-wrap:hover .pw-ticket-surface {
-	transform: translate(-3px, -3px);
-	box-shadow: 6px 6px 0px #191919;
+	transform: translate(-3px, -4px) rotate(-0.65deg);
+	box-shadow:
+		-2px -2px 0px var(--pw-secondary),
+		6px 6px 0px #191919;
 }
 
 .pw-ticket-wrap:active .pw-ticket-surface {
-	transform: translate(1px, 1px);
+	transform: translate(1px, 1px) rotate(0deg);
 	box-shadow: 1px 1px 0px #191919;
+}
+
+.pw-ticket-meta-reveal {
+	opacity: 0.76;
+	transform: translateY(2px);
+	transition:
+		opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
+		transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pw-ticket-wrap:hover .pw-ticket-meta-reveal,
+.pw-ticket-wrap:focus-within .pw-ticket-meta-reveal {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+@media (hover: none) {
+	.pw-ticket-meta-reveal {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* Sliding Navigation Indicator Pill */
+.pw-nav-indicator {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	background-color: var(--pw-accent);
+	border: 2px solid var(--pw-outline);
+	box-shadow: 2px 2px 0px var(--pw-outline);
+	pointer-events: none;
+	z-index: 0;
+}
+
+.pw-nav-indicator.is-animated {
+	transition:
+		transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+		width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+		opacity 160ms ease;
 }
 
 /* Live Audio Equalizer Bars */
@@ -167,13 +414,13 @@ input:disabled {
 	}
 }
 
-/* Active Map Pin Beacon */
+/* Active Map Pin Beacon & Marching Ants Route */
 @keyframes pw-pin-pulse {
 	0% {
-		box-shadow: 0 0 0 0 rgba(255, 89, 56, 0.75);
+		box-shadow: 0 0 0 0 rgba(255, 89, 56, 0.78);
 	}
 	70% {
-		box-shadow: 0 0 0 11px rgba(255, 89, 56, 0);
+		box-shadow: 0 0 0 12px rgba(255, 89, 56, 0);
 	}
 	100% {
 		box-shadow: 0 0 0 0 rgba(255, 89, 56, 0);
@@ -184,13 +431,24 @@ input:disabled {
 	animation: pw-pin-pulse 1.8s cubic-bezier(0.2, 0, 0, 1) infinite;
 }
 
+@keyframes pw-route-march {
+	to {
+		stroke-dashoffset: -28;
+	}
+}
+
+.pw-route-active-dash {
+	animation: pw-route-march 1.4s linear infinite;
+}
+
+/* Editorial Horizontal Marquee Strip (pauses on hover & reduced motion) */
 .pw-btn {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	gap: 0.5rem;
-	min-height: 42px;
-	padding: 0.5rem 1rem;
+	min-height: 44px;
+	padding: 0.5rem 1.1rem;
 	font-family: var(--pw-font-sans);
 	font-size: 0.875rem;
 	font-weight: 700;
@@ -200,10 +458,10 @@ input:disabled {
 	border-radius: 0px;
 	text-decoration: none;
 	transition:
-		transform 120ms cubic-bezier(0.2, 0, 0, 1),
-		box-shadow 120ms cubic-bezier(0.2, 0, 0, 1),
-		background-color 120ms cubic-bezier(0.2, 0, 0, 1),
-		color 120ms cubic-bezier(0.2, 0, 0, 1);
+		transform 140ms cubic-bezier(0.2, 0, 0, 1),
+		box-shadow 140ms cubic-bezier(0.2, 0, 0, 1),
+		background-color 140ms cubic-bezier(0.2, 0, 0, 1),
+		color 140ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .pw-btn-primary {
@@ -215,6 +473,8 @@ input:disabled {
 .pw-btn-primary:hover:not(:disabled) {
 	background-color: var(--pw-accent);
 	color: var(--pw-on-accent);
+	transform: translate(-1px, -1px);
+	box-shadow: 5px 5px 0px #191919;
 }
 
 .pw-btn-primary:active:not(:disabled) {
@@ -330,8 +590,10 @@ input:disabled {
 }
 
 @media print {
+	html,
 	body {
 		background: #ffffff !important;
+		background-image: none !important;
 		color: #191919 !important;
 	}
 

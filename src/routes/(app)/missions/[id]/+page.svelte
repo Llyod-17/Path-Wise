@@ -235,7 +235,7 @@
 			</div>
 
 			<div
-				class="flex flex-col justify-between gap-4 border-2 border-outline bg-surface-dark p-5 text-on-surface-dark sm:flex-row sm:items-center lg:col-span-7"
+				class="pw-halftone-lime flex flex-col justify-between gap-4 border-2 border-outline bg-surface-dark p-5 text-on-surface-dark sm:flex-row sm:items-center lg:col-span-7"
 			>
 				<div>
 					<div class="pw-mono flex flex-wrap items-center gap-2 text-[11px] uppercase">
@@ -260,15 +260,13 @@
 			</div>
 		</section>
 
-		<!-- 01 // MISSION BRIEFING HERO + EXPECTED OUTCOME CARD (1:1 STITCH) -->
-		<section class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+		<!-- 01 // MISSION BRIEFING HERO + EXPECTED OUTCOME CARD -->
+		<section class="relative grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
 			<div class="space-y-4 lg:col-span-7">
-				<span
-					class="pw-mono inline-block border border-outline bg-primary-tint px-2 py-0.5 text-xs uppercase"
-				>
-					01 // MISSION BRIEFING & LEARNING JOURNEY
+				<span data-sticker class="pw-sticker bg-accent text-on-accent">
+					01 // MISSION BRIEFING · {mission.code}
 				</span>
-				<h1 class="pw-display text-[48px] leading-[0.92] text-on-surface sm:text-[68px]">
+				<h1 class="pw-display-xl text-on-surface">
 					{loc(mission.title, expedition.locale).toUpperCase()}
 				</h1>
 				<p class="max-w-2xl text-sm leading-relaxed text-on-surface-muted">
@@ -352,77 +350,83 @@
 			</div>
 
 			{#if culturalCard}
-				<div class="border-2 border-outline bg-primary-tint p-6 lg:col-span-5">
-					<div class="flex items-center justify-between border-b border-outline pb-2.5">
+				<div class="pw-crop-frame pw-card-shadow overflow-hidden lg:col-span-5">
+					<div
+						class="pw-halftone-orange flex items-center justify-between border-b-2 border-outline bg-surface px-5 py-3"
+					>
 						<span class="pw-mono text-xs font-bold uppercase text-on-surface">
 							03 // GLOBAL FIELD NOTES
 						</span>
-						<span
-							class="pw-mono border border-outline bg-surface-card px-2 py-0.5 text-[11px] uppercase"
-						>
+						<span class="pw-sticker pw-sticker-right bg-surface-card text-on-surface">
 							{loc(culturalCard.city, expedition.locale)}
 						</span>
 					</div>
 
-					<h3 class="mt-4 text-xl font-bold text-on-surface">{culturalCard.expression}</h3>
-					<p class="pw-mono text-xs text-secondary">{culturalCard.pronunciation}</p>
-					<p class="mt-3 text-xs leading-relaxed text-on-surface">
-						{loc(culturalCard.culturalFact, expedition.locale)}
-					</p>
-
-					<div class="mt-4 border border-outline bg-surface-card p-3">
-						<span class="pw-mono text-[10px] uppercase text-secondary">KEY MEANING</span>
-						<p class="mt-1 text-xs font-bold text-on-surface">
-							{loc(culturalCard.meaning, expedition.locale)}
+					<div class="p-6">
+						<h3 class="pw-display text-4xl leading-none text-on-surface">
+							{culturalCard.expression}
+						</h3>
+						<p class="pw-mono mt-1 text-xs font-bold text-secondary">
+							{culturalCard.pronunciation}
 						</p>
-					</div>
+						<p class="mt-3 text-xs leading-relaxed text-on-surface">
+							{loc(culturalCard.culturalFact, expedition.locale)}
+						</p>
 
-					<div class="mt-4">
-						<AudioPronunciationButton
-							id="field-{culturalCard.id}"
-							text={culturalCard.expression}
-							lang={culturalCard.speechLang}
-							variant="dark"
-							showSpeed={true}
-						/>
-						{#if audio.unsupportedNotice}
-							<p class="mt-2 text-xs font-bold text-error" role="status">
-								{expedition.dict.dashboard.audioUnsupported}
+						<div class="mt-4 border-2 border-outline bg-surface p-3">
+							<span class="pw-mono text-[10px] font-bold uppercase text-secondary">
+								KEY MEANING
+							</span>
+							<p class="mt-1 text-xs font-bold text-on-surface">
+								{loc(culturalCard.meaning, expedition.locale)}
 							</p>
-						{/if}
+						</div>
+
+						<div class="pw-ticket-perforation mt-5 pt-4">
+							<AudioPronunciationButton
+								id="field-{culturalCard.id}"
+								text={culturalCard.expression}
+								lang={culturalCard.speechLang}
+								variant="dark"
+								showSpeed={true}
+							/>
+							{#if audio.unsupportedNotice}
+								<p class="mt-2 text-xs font-bold text-error" role="status">
+									{expedition.dict.dashboard.audioUnsupported}
+								</p>
+							{/if}
+						</div>
 					</div>
 				</div>
 			{/if}
 		</section>
 
 		{#if studioClips.length > 0}
-			<section data-scroll-band class="pw-card p-6">
+			<section data-scroll-band class="pw-crop-frame pw-card-shadow overflow-hidden">
 				<div
-					class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-outline pb-3"
+					class="pw-halftone flex flex-wrap items-center justify-between gap-2 border-b-2 border-outline bg-surface px-6 py-4"
 				>
-					<div class="flex items-center gap-2">
+					<div class="flex items-center gap-3">
 						<span
-							class="inline-flex h-8 w-8 items-center justify-center border-2 border-outline bg-accent text-on-accent"
+							class="inline-flex h-9 w-9 items-center justify-center border-2 border-outline bg-accent text-on-accent shadow-[2px_2px_0px_#191919]"
 						>
 							<Headphones class="h-4 w-4" aria-hidden="true" />
 						</span>
 						<div>
-							<span class="pw-mono text-[11px] uppercase text-secondary">
+							<span class="pw-mono text-[11px] font-bold uppercase text-secondary">
 								LANGUAGE AUDIO PRACTICE STUDIO // INTERACTIVE VOICE
 							</span>
-							<h2 class="pw-display text-3xl leading-none text-on-surface">
+							<h2 class="pw-display text-4xl leading-none text-on-surface">
 								{expedition.locale === 'id'
 									? 'LATIHAN PELAFALAN & INTONASI'
 									: 'PRONUNCIATION & INTONATION LAB'}
 							</h2>
 						</div>
 					</div>
-					<span class="pw-mono border border-outline bg-surface px-2 py-0.5 text-[11px] uppercase">
-						WEB SPEECH · 1.0x / 0.7x SLOW
-					</span>
+					<span class="pw-sticker bg-surface-dark text-accent">1.0x / 0.7x SLOW</span>
 				</div>
 
-				<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+				<div class="grid grid-cols-1 gap-4 bg-surface-card p-6 md:grid-cols-2">
 					{#each studioClips as clip (clip.id)}
 						<div class="flex flex-col justify-between border-2 border-outline bg-surface p-4">
 							<div>

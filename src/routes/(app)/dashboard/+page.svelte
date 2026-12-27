@@ -18,7 +18,8 @@
 
 	let recommended = $derived(expedition.recommendedMissions);
 	let todayMission = $derived(recommended[0] ?? expedition.rankedMissions[0]);
-	let routePicks = $derived(recommended.slice(1, 5));
+	let leadNextMission = $derived(recommended[1]);
+	let staggeredRoutePicks = $derived(recommended.slice(2, 5));
 	let showQuickDemoBanner = $derived(
 		!expedition.state.profile.onboarded && expedition.completedCount === 0
 	);
@@ -28,7 +29,7 @@
 		expedition.loadDemoPreset();
 		toasts.push(
 			expedition.locale === 'id'
-				? 'Demo Instan dimuat! 2 stempel & tim siap dieksplorasi.'
+				? 'Demo Instan dimuat! 2 stempel & kru siap dieksplorasi.'
 				: 'Instant Demo loaded! 2 stamps & crew ready to explore.',
 			'gold',
 			3000
@@ -96,14 +97,14 @@
 </script>
 
 <svelte:head>
-	<title>PathWise — Expedition Control | Dashboard</title>
+	<title>PathWise — The Expedition Board | Dashboard</title>
 </svelte:head>
 
-<div class="space-y-10" bind:this={rootEl}>
+<div class="space-y-12" bind:this={rootEl}>
 	{#if showQuickDemoBanner}
 		<section
 			data-stagger
-			class="flex flex-col justify-between gap-4 border-2 border-outline bg-accent p-4 text-on-accent sm:flex-row sm:items-center"
+			class="flex flex-col justify-between gap-4 border-2 border-outline bg-accent p-4 text-on-accent shadow-[4px_4px_0px_#191919] sm:flex-row sm:items-center"
 		>
 			<div class="flex items-start gap-3">
 				<span
@@ -135,107 +136,131 @@
 		</section>
 	{/if}
 
-	<!-- 1:1 STITCH EXPEDITION CONTROL HERO -->
-	<section class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-		<div class="space-y-6 lg:col-span-6">
-			<div data-stagger class="flex flex-wrap items-center gap-3">
-				<span class="pw-mono bg-secondary px-2.5 py-1 text-xs uppercase text-on-secondary">
-					{expedition.dict.dashboard.greeting.toUpperCase()}, {(
-						expedition.state.profile.displayName || 'EXPLORER'
-					).toUpperCase()}
-				</span>
-				<span class="pw-mono text-xs uppercase text-on-surface-muted">
-					EXPEDITION STATUS: ACTIVE // GLOBAL CORRIDOR
-				</span>
-			</div>
+	<!-- 01 // THE EXPEDITION BOARD HERO (HEATBOT RAW EDITORIAL GRID + DOMINANT ATLAS PLATE) -->
+	<section class="relative">
+		<span
+			aria-hidden="true"
+			class="pw-watermark pointer-events-none absolute -top-6 left-0 z-0 hidden lg:block"
+		>
+			01
+		</span>
 
-			<h1 data-stagger class="pw-display text-[56px] leading-[0.92] text-on-surface sm:text-[74px]">
-				{#if expedition.locale === 'id'}
-					BABAK BARUMU<br />
-					<span data-hero-highlight class="inline-block bg-surface-dark px-2.5 text-primary">
-						DIMULAI DI SINI.
+		<div class="relative z-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+			<div class="space-y-6 lg:col-span-6">
+				<div data-stagger class="flex flex-wrap items-center gap-3">
+					<span data-sticker class="pw-sticker bg-surface-dark text-accent">
+						{expedition.dict.dashboard.greeting.toUpperCase()}, {(
+							expedition.state.profile.displayName || 'EXPLORER'
+						).toUpperCase()}
 					</span>
-				{:else}
-					YOUR NEXT CHAPTER<br />
-					<span data-hero-highlight class="inline-block bg-surface-dark px-2.5 text-primary">
-						STARTS HERE.
+					<span class="pw-mono text-xs font-bold uppercase text-secondary">
+						THE EXPEDITION BOARD // ACTIVE
 					</span>
-				{/if}
-			</h1>
-
-			<div
-				data-stagger
-				class="grid grid-cols-1 gap-6 border-t-2 border-outline pt-5 sm:grid-cols-12"
-			>
-				<div class="sm:col-span-7">
-					<span class="pw-mono text-[11px] uppercase text-on-surface-muted">
-						CURRENT EXPEDITION TRACK
-					</span>
-					<p class="mt-1 text-lg font-bold text-on-surface">
-						Technology, Language & Leadership Corridor
-					</p>
-					<p class="mt-1 text-xs leading-relaxed text-on-surface-muted">
-						{expedition.dict.dashboard.subtitle}
-					</p>
 				</div>
 
-				<div class="sm:col-span-5">
-					<span class="pw-mono text-[11px] uppercase text-on-surface-muted">MISSION PROGRESS</span>
-					<div
-						bind:this={progressEl}
-						class="pw-display mt-0.5 text-6xl leading-none text-on-surface"
-					>
-						{expedition.overallProgressPct}%
-					</div>
-					<p class="pw-mono text-xs font-bold text-secondary">
-						{expedition.totalPoints} / 1,100 ROUTE PTS
-					</p>
-				</div>
-			</div>
+				<h1 data-stagger class="pw-display-xl relative z-20 text-on-surface lg:-mr-12">
+					{#if expedition.locale === 'id'}
+						BABAK BARUMU<br />
+						<span
+							data-hero-highlight
+							class="inline-block border-2 border-outline bg-surface-dark px-3 text-primary shadow-[5px_5px_0px_#FF5938]"
+						>
+							DIMULAI DI SINI.
+						</span>
+					{:else}
+						FIND YOUR<br />
+						<span
+							data-hero-highlight
+							class="inline-block border-2 border-outline bg-surface-dark px-3 text-primary shadow-[5px_5px_0px_#FF5938]"
+						>
+							NEXT WORLD.
+						</span>
+					{/if}
+				</h1>
 
-			<div data-stagger class="flex flex-wrap gap-3">
-				<a href="/missions/{todayMission.mission.id}" class="pw-btn pw-btn-primary">
-					<span>{expedition.locale === 'id' ? 'LANJUTKAN PERJALANAN' : 'CONTINUE JOURNEY'}</span>
-					<ArrowRight class="h-4 w-4" aria-hidden="true" />
-				</a>
-				<a href="/journey" class="pw-btn pw-btn-secondary">
-					<span>{expedition.locale === 'id' ? 'LIHAT PETA RUTE' : 'INSPECT ROUTE MAP'}</span>
-					<Compass class="h-4 w-4" aria-hidden="true" />
-				</a>
-			</div>
-		</div>
-
-		<!-- Right Column: Framed Cartography Plate (1:1 Stitch) -->
-		<div data-stagger class="flex items-stretch gap-2 lg:col-span-6">
-			<div class="pw-card flex-1 p-3">
+				<!-- Exposed Editorial Statistics Strip (Heatbot-style raw dividers, zero nested boxes) -->
 				<div
-					class="pw-mono flex items-center justify-between border-b border-outline pb-2 text-[11px] uppercase"
+					data-stagger
+					class="grid grid-cols-3 divide-x-2 divide-outline border-y-2 border-outline py-4"
 				>
-					<span>PLATE 02 // GLOBAL EXPEDITION CARTOGRAPHY</span>
-					<span>LAT 35.68° N</span>
-				</div>
-				<div class="relative mt-2 overflow-hidden border border-outline bg-surface">
-					<img
-						src="/images/atlas-control.png"
-						alt="Global expedition cartography plate"
-						width="800"
-						height="540"
-						class="h-auto w-full object-cover"
-					/>
-					<div
-						class="pw-mono absolute right-3 bottom-3 left-3 bg-surface-dark px-3 py-1.5 text-[11px] uppercase text-on-surface-dark"
-					>
-						ACTIVE NODE: {loc(
-							todayMission.mission.globalContext.cityLabel,
-							expedition.locale
-						).toUpperCase()} // {String(expedition.completedCount).padStart(2, '0')} OF 09
+					<div class="pr-3">
+						<span class="pw-mono text-[10px] uppercase text-on-surface-muted">ROUTE PROGRESS</span>
+						<div bind:this={progressEl} class="pw-display mt-1 text-5xl leading-none sm:text-6xl">
+							{expedition.overallProgressPct}%
+						</div>
+					</div>
+					<div class="px-3">
+						<span class="pw-mono text-[10px] uppercase text-on-surface-muted">TOTAL POINTS</span>
+						<div
+							bind:this={pointsEl}
+							class="pw-display mt-1 text-5xl leading-none text-secondary sm:text-6xl"
+						>
+							{expedition.totalPoints}
+						</div>
+					</div>
+					<div class="pl-3">
+						<span class="pw-mono text-[10px] uppercase text-on-surface-muted">STAMPS</span>
+						<div bind:this={stampsEl} class="pw-display mt-1 text-5xl leading-none sm:text-6xl">
+							{String(expedition.completedCount).padStart(2, '0')}
+						</div>
 					</div>
 				</div>
+
+				<p data-stagger class="max-w-lg text-sm leading-relaxed text-on-surface-muted">
+					{expedition.dict.dashboard.subtitle}
+				</p>
+
+				<div data-stagger class="flex flex-wrap gap-3">
+					<a href="/missions/{todayMission.mission.id}" class="pw-btn pw-btn-primary">
+						<span>{expedition.locale === 'id' ? 'MULAI EKSPEDISI' : 'START EXPEDITION'}</span>
+						<ArrowRight class="h-4 w-4" aria-hidden="true" />
+					</a>
+					<a href="/journey" class="pw-btn pw-btn-secondary">
+						<span>{expedition.locale === 'id' ? 'BUKA LIVING ATLAS' : 'OPEN LIVING ATLAS'}</span>
+						<Compass class="h-4 w-4" aria-hidden="true" />
+					</a>
+				</div>
 			</div>
-			<div
-				class="pw-mono writing-vertical hidden py-2 text-[10px] uppercase tracking-widest text-on-surface-muted sm:block"
-			>
-				PATHWISE ARCHIVE // EDITION 04
+
+			<!-- Right Column: Dominant Framed Cartography Plate + Risograph Hover + Overlap Tag -->
+			<div data-stagger class="relative flex items-stretch gap-2 lg:col-span-6 lg:mt-4">
+				<div
+					class="pw-crop-frame pw-halftone pw-riso-hover flex-1 border-2 border-outline bg-surface-card p-3 shadow-[6px_6px_0px_#191919]"
+				>
+					<div
+						class="pw-mono flex items-center justify-between border-b-2 border-outline bg-surface-card px-2 py-1.5 text-[11px] font-bold uppercase"
+					>
+						<span>PLATE 02 // GLOBAL ROUTE CARTOGRAPHY</span>
+						<span class="text-secondary">LAT 35.68° N</span>
+					</div>
+					<div class="relative mt-2 overflow-hidden border-2 border-outline bg-surface">
+						<img
+							src="/images/atlas-control.png"
+							alt="Global expedition cartography plate"
+							width="800"
+							height="540"
+							fetchpriority="high"
+							class="h-auto w-full object-cover"
+						/>
+						<span data-sticker class="pw-sticker absolute top-3 left-3 bg-accent text-on-accent">
+							ACTIVE: {loc(
+								todayMission.mission.globalContext.cityLabel,
+								expedition.locale
+							).toUpperCase()}
+						</span>
+						<div
+							class="pw-mono absolute right-3 bottom-3 left-3 flex items-center justify-between border border-outline bg-surface-dark px-3 py-1.5 text-[11px] uppercase text-on-surface-dark"
+						>
+							<span>CHECKPOINT {String(expedition.completedCount).padStart(2, '0')} OF 09</span>
+							<a href="/journey" class="font-bold text-accent underline">INTERACTIVE MAP →</a>
+						</div>
+					</div>
+				</div>
+				<div
+					class="pw-mono writing-vertical hidden py-2 text-[10px] font-bold uppercase tracking-widest text-on-surface-muted sm:block"
+				>
+					PATHWISE ARCHIVE // LIVING ATLAS 2026
+				</div>
 			</div>
 		</div>
 	</section>
@@ -243,33 +268,41 @@
 	<!-- LIVE ADAPTIVE JOURNEY CONTROLS -->
 	<AdaptiveControlBar />
 
-	<!-- 03 // TODAY'S MISSION (BLACK COLLECTIBLE TICKET) + 04 // RECOMMENDED FOR YOUR ROUTE (1:1 STITCH) -->
+	<!-- 02 // COLLECTIBLE BOARDING TICKET + ASYMMETRIC ADAPTIVE JOURNEY SPREAD -->
 	<section data-scroll-band class="grid grid-cols-1 gap-8 lg:grid-cols-12">
-		<!-- Left: Collectible Ticket -->
+		<!-- Left: Perforated Collectible Daily Boarding Ticket -->
 		<div class="lg:col-span-5">
 			<div class="mb-3 flex items-center justify-between">
-				<span class="pw-mono border border-outline bg-surface-card px-2 py-0.5 text-xs uppercase">
-					03 // TODAY'S MISSION
+				<span
+					class="pw-mono border-2 border-outline bg-surface-card px-2.5 py-0.5 text-xs font-bold uppercase"
+				>
+					02 // TODAY'S MISSION TICKET
 				</span>
-				<span class="pw-mono text-xs uppercase text-on-surface-muted">COLLECTIBLE TICKET</span>
+				<span data-sticker class="pw-sticker pw-sticker-right bg-accent text-on-accent">
+					{todayMission.score.total}% FIT
+				</span>
 			</div>
 
 			<div class="pw-ticket-wrap">
-				<div class="pw-ticket-surface pw-card-shadow flex flex-col">
-					<div class="bg-surface-dark p-6 text-on-surface-dark">
+				<div class="pw-ticket-surface pw-card-shadow flex flex-col overflow-hidden">
+					<div class="pw-halftone-lime relative bg-surface-dark p-6 text-on-surface-dark">
 						<div class="flex items-start justify-between gap-3">
 							<div>
-								<span class="pw-mono text-xs uppercase text-accent">
-									TICKET NO. {todayMission.mission.code} // {loc(
+								<span class="pw-mono text-xs font-bold uppercase text-accent">
+									MISSION NO. {todayMission.mission.code.slice(-3)} // {loc(
 										todayMission.mission.globalContext.cityLabel,
 										expedition.locale
 									).toUpperCase()}
 								</span>
-								<h2 class="mt-2 text-2xl font-bold leading-tight text-on-surface-dark">
-									{loc(todayMission.mission.title, expedition.locale)}
+								<h2
+									class="pw-display mt-2 text-4xl leading-[0.92] text-on-surface-dark sm:text-5xl"
+								>
+									{loc(todayMission.mission.title, expedition.locale).toUpperCase()}
 								</h2>
 							</div>
-							<span class="pw-display text-6xl leading-none text-primary">
+							<span
+								class="pw-display shrink-0 whitespace-nowrap text-6xl leading-none text-primary sm:text-7xl"
+							>
 								{todayMission.mission.code.slice(-3)}
 							</span>
 						</div>
@@ -278,17 +311,14 @@
 					<div class="bg-surface-card p-6">
 						<div class="flex flex-wrap gap-2">
 							<span
-								class="pw-mono border border-outline bg-secondary-tint px-2 py-0.5 text-xs uppercase text-secondary"
+								class="pw-mono border-2 border-outline bg-secondary px-2 py-0.5 text-xs font-bold uppercase text-on-secondary"
 							>
 								{todayMission.mission.category}
 							</span>
-							<span class="pw-mono border border-outline bg-surface px-2 py-0.5 text-xs uppercase">
-								{todayMission.mission.level}
-							</span>
 							<span
-								class="pw-mono border border-outline bg-accent px-2 py-0.5 text-xs font-bold uppercase text-on-accent"
+								class="pw-mono border-2 border-outline bg-surface px-2 py-0.5 text-xs font-bold uppercase"
 							>
-								{todayMission.score.total}% FIT
+								{todayMission.mission.level}
 							</span>
 						</div>
 
@@ -296,7 +326,7 @@
 							{loc(todayMission.mission.summary, expedition.locale)}
 						</p>
 
-						<div class="mt-5 grid grid-cols-3 gap-2 border-y border-outline-subtle py-3 text-xs">
+						<div class="pw-ticket-perforation mt-5 grid grid-cols-3 gap-2 pt-4 text-xs">
 							<div>
 								<div class="pw-mono text-[10px] uppercase text-on-surface-muted">EST. TIME</div>
 								<div class="pw-mono mt-0.5 font-bold">
@@ -304,8 +334,10 @@
 								</div>
 							</div>
 							<div>
-								<div class="pw-mono text-[10px] uppercase text-on-surface-muted">LEVEL</div>
-								<div class="pw-mono mt-0.5 font-bold uppercase">{todayMission.mission.level}</div>
+								<div class="pw-mono text-[10px] uppercase text-on-surface-muted">COORDS</div>
+								<div class="pw-mono mt-0.5 truncate font-bold">
+									{todayMission.mission.globalContext.coordinates.split(',')[0]}
+								</div>
 							</div>
 							<div>
 								<div class="pw-mono text-[10px] uppercase text-on-surface-muted">REWARD</div>
@@ -315,98 +347,160 @@
 							</div>
 						</div>
 
-						<a
-							href="/missions/{todayMission.mission.id}"
-							class="pw-btn pw-btn-primary mt-5 w-full justify-between"
-						>
-							<span>{expedition.locale === 'id' ? 'MULAI MISI' : 'START MISSION'}</span>
-							<ArrowUpRight class="h-4 w-4" aria-hidden="true" />
-						</a>
+						<!-- Barcode & Primary Action -->
+						<div class="mt-5 flex items-center gap-3">
+							<div class="pw-barcode hidden h-11 w-16 shrink-0 sm:block" aria-hidden="true"></div>
+							<a
+								href="/missions/{todayMission.mission.id}"
+								onclick={() => audio.tap()}
+								class="pw-btn pw-btn-primary flex-1 justify-between"
+							>
+								<span>{expedition.locale === 'id' ? 'BUKA MISI' : 'OPEN MISSION'}</span>
+								<ArrowUpRight class="h-4 w-4" aria-hidden="true" />
+							</a>
+						</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<!-- Right: Adaptive Journey Stacked List -->
+		<!-- Right: Asymmetric Adaptive Journey Spread (1 Wide Lead + Staggered Mini-Tickets) -->
 		<div class="lg:col-span-7">
 			<div class="mb-3 flex flex-wrap items-end justify-between gap-2">
 				<div>
-					<span class="pw-mono text-xs uppercase text-secondary">04 // ADAPTIVE JOURNEY</span>
-					<h2 class="pw-display mt-0.5 text-4xl text-on-surface">RECOMMENDED FOR YOUR ROUTE</h2>
+					<span class="pw-mono text-xs font-bold uppercase text-secondary">
+						03 // ADAPTIVE JOURNEY
+					</span>
+					<h2 class="pw-display-l text-on-surface">RECOMMENDED FOR YOUR ROUTE</h2>
 				</div>
-				<a href="/explore" class="pw-mono text-xs uppercase text-on-surface-muted underline">
-					VIEW ALL {MISSIONS.length} →
+				<a href="/explore" class="pw-mono text-xs font-bold uppercase text-secondary underline">
+					ARCHIVE ALL {MISSIONS.length} →
 				</a>
 			</div>
 
-			<div class="space-y-3.5">
-				{#each routePicks as item (item.mission.id)}
-					<div animate:flip={{ duration: 320 }} class="pw-ticket-wrap">
+			<div class="space-y-4">
+				{#if leadNextMission}
+					<div class="pw-ticket-wrap">
 						<div
-							class="pw-ticket-surface pw-card flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+							class="pw-ticket-surface pw-card-shadow relative overflow-hidden p-5 sm:flex sm:items-center sm:justify-between sm:gap-5"
 						>
-							<div class="min-w-0">
+							<span
+								aria-hidden="true"
+								class="pw-watermark pointer-events-none absolute -top-3 right-3 text-[110px]"
+							>
+								{leadNextMission.mission.code.slice(-2)}
+							</span>
+							<div class="relative z-10 min-w-0">
 								<div class="pw-mono flex flex-wrap items-center gap-2 text-[11px] uppercase">
 									<span
-										class="border border-outline bg-secondary-tint px-1.5 py-0.5 font-bold text-secondary"
+										class="border border-outline bg-accent px-2 py-0.5 font-bold text-on-accent"
 									>
-										{item.mission.code} · {loc(
-											item.mission.globalContext.cityLabel,
+										NEXT BEST // {leadNextMission.score.total}% FIT
+									</span>
+									<span class="font-bold text-secondary">
+										{leadNextMission.mission.code} · {loc(
+											leadNextMission.mission.globalContext.cityLabel,
 											expedition.locale
 										)}
 									</span>
 									<span class="text-on-surface-muted">
-										{item.mission.durationMinutes} MIN · +{item.mission.points} PTS · {item.score
-											.total}% FIT
+										{leadNextMission.mission.durationMinutes} MIN · +{leadNextMission.mission
+											.points}
+										PTS
 									</span>
 								</div>
-								<h3 class="mt-1.5 text-base font-bold text-on-surface">
-									{loc(item.mission.title, expedition.locale)}
+								<h3 class="pw-display mt-2 text-3xl leading-none text-on-surface sm:text-4xl">
+									{loc(leadNextMission.mission.title, expedition.locale).toUpperCase()}
 								</h3>
-								<p class="mt-0.5 text-xs text-on-surface-muted">
+								<p class="mt-1.5 text-xs text-on-surface-muted">
 									<strong>Why recommended:</strong>
-									{loc(item.score.reason, expedition.locale)}
+									{loc(leadNextMission.score.reason, expedition.locale)}
 								</p>
 							</div>
-
 							<a
-								href="/missions/{item.mission.id}"
-								class="pw-btn pw-btn-secondary shrink-0 min-h-[38px] px-3.5 text-xs"
+								href="/missions/{leadNextMission.mission.id}"
+								onclick={() => audio.tap()}
+								class="pw-btn pw-btn-dark relative z-10 mt-4 shrink-0 text-xs sm:mt-0"
 							>
 								<span>OPEN</span>
 								<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
 							</a>
 						</div>
 					</div>
-				{/each}
+				{/if}
+
+				<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					{#each staggeredRoutePicks as item, i (item.mission.id)}
+						<div animate:flip={{ duration: 320 }} class="pw-ticket-wrap {i === 1 ? 'sm:mt-4' : ''}">
+							<div class="pw-ticket-surface pw-card flex h-full flex-col justify-between p-4">
+								<div>
+									<div class="pw-mono flex items-center justify-between text-[11px] uppercase">
+										<span class="font-bold text-secondary">
+											{item.mission.code} // {loc(
+												item.mission.globalContext.cityLabel,
+												expedition.locale
+											)}
+										</span>
+										<span class="font-bold text-on-surface">{item.score.total}%</span>
+									</div>
+									<h3 class="pw-display mt-1.5 text-2xl leading-none text-on-surface">
+										{loc(item.mission.title, expedition.locale).toUpperCase()}
+									</h3>
+									<p class="mt-1.5 text-xs text-on-surface-muted">
+										{loc(item.score.reason, expedition.locale)}
+									</p>
+								</div>
+
+								<div
+									class="pw-ticket-perforation mt-3 flex items-center justify-between pt-2.5 text-xs"
+								>
+									<span class="pw-mono text-[11px] font-bold">
+										{item.mission.durationMinutes}M · +{item.mission.points} PTS
+									</span>
+									<a
+										href="/missions/{item.mission.id}"
+										onclick={() => audio.tap()}
+										class="pw-mono font-bold uppercase text-secondary underline"
+									>
+										OPEN ↗
+									</a>
+								</div>
+							</div>
+						</div>
+					{/each}
+				</div>
 			</div>
 		</div>
 	</section>
 
-	<!-- 05 // SKILL PROGRESSION ROUTE — DARK BAND (1:1 STITCH) -->
+	<!-- 04 // SKILL PROGRESSION CORRIDOR — DARK HALFTONE BAND -->
 	<section
 		data-scroll-band
-		class="-mx-4 border-y-2 border-outline bg-surface-dark px-4 py-10 text-on-surface-dark md:-mx-12 md:px-12"
+		class="pw-halftone-lime relative -mx-4 overflow-hidden border-y-2 border-outline bg-surface-dark px-4 py-10 text-on-surface-dark md:-mx-12 md:px-12"
 	>
+		<span aria-hidden="true" class="pw-watermark-dark pointer-events-none absolute -top-6 right-8">
+			04
+		</span>
 		<div
-			class="flex flex-wrap items-end justify-between gap-4 border-b border-outline-subtle/30 pb-4"
+			class="relative z-10 flex flex-wrap items-end justify-between gap-4 border-b border-outline-subtle/30 pb-4"
 		>
 			<div>
-				<span class="pw-mono text-xs uppercase text-accent">05 // SKILL PROGRESSION ROUTE</span>
-				<h2 class="pw-display mt-1 text-4xl text-on-surface-dark sm:text-5xl">
-					EXPEDITION CHECKPOINT LINE
-				</h2>
+				<span class="pw-mono text-xs font-bold uppercase text-accent">
+					04 // SKILL PROGRESSION ROUTE
+				</span>
+				<h2 class="pw-display-l mt-1 text-on-surface-dark">EXPEDITION CHECKPOINT LINE</h2>
 			</div>
 			<span class="pw-mono text-xs uppercase text-outline-subtle">
-				EACH CHECKPOINT REPRESENTS A VERIFIED SKILL TIER
+				EACH CHECKPOINT UNLOCKS A VERIFIED PASSPORT STAMP
 			</span>
 		</div>
 
-		<div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+		<div class="relative z-10 mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
 			{#each checkpoints as cp (cp.idx)}
 				<a
 					href="/missions/{cp.id}"
-					class="flex flex-col justify-between border-2 p-4 no-underline transition-colors {todayMission
+					onclick={() => audio.tap()}
+					class="flex flex-col justify-between border-2 p-4 no-underline transition-transform duration-150 hover:-translate-y-1 {todayMission
 						.mission.id === cp.id
 						? 'border-outline bg-primary text-on-primary shadow-[4px_4px_0px_#D8F36A]'
 						: expedition.state.completions[cp.id]
@@ -416,7 +510,7 @@
 					<div class="pw-mono flex items-center justify-between text-[11px] uppercase">
 						<span>
 							{cp.idx} // {expedition.state.completions[cp.id]
-								? 'COMPLETED'
+								? 'CLEARED'
 								: todayMission.mission.id === cp.id
 									? 'CURRENT'
 									: 'OPEN'}
@@ -431,8 +525,8 @@
 						{/if}
 					</div>
 					<div class="mt-4">
-						<div class="text-base font-bold">{cp.city}</div>
-						<div class="mt-0.5 text-xs opacity-85">{cp.skill}</div>
+						<div class="pw-display text-3xl leading-none">{cp.city.toUpperCase()}</div>
+						<div class="mt-1 text-xs opacity-85">{cp.skill}</div>
 						<div class="pw-mono mt-2 text-[10px] opacity-70">{cp.coords}</div>
 					</div>
 				</a>
@@ -440,11 +534,11 @@
 		</div>
 
 		<div
-			class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-outline-subtle/30 pt-4 text-xs"
+			class="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-outline-subtle/30 pt-4 text-xs"
 		>
 			<span>
-				<strong class="text-accent">Current Milestone:</strong>
-				Complete remaining missions to unlock every digital passport stamp.
+				<strong class="text-accent">Milestone:</strong>
+				Complete remaining missions to unlock all 9 digital passport stamps.
 			</span>
 			<span class="pw-mono bg-accent px-2.5 py-1 font-bold uppercase text-on-accent">
 				{MISSIONS.length - expedition.completedCount} MISSIONS REMAINING
@@ -452,48 +546,46 @@
 		</div>
 	</section>
 
-	<!-- 06 // GLOBAL DISCOVERY SOUVENIR + 07 // PASSPORT SUMMARY EXPLORER RECORD (1:1 STITCH) -->
+	<!-- 05 // CULTURAL SOUVENIR POSTCARD + 06 // ARCHIVAL EXPLORER RECORD -->
 	<section data-scroll-band class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-		<div class="lg:col-span-5">
+		<div class="lg:col-span-6">
 			<DailyLanguageCard />
 		</div>
 
-		<div class="pw-card flex flex-col justify-between p-6 lg:col-span-7">
+		<div class="pw-card flex flex-col justify-between p-6 lg:col-span-6">
 			<div>
 				<div
 					class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-outline pb-3"
 				>
 					<div>
 						<span class="pw-mono text-xs uppercase text-on-surface-muted">
-							07 // PASSPORT SUMMARY
+							06 // PASSPORT SUMMARY
 						</span>
 						<h2 class="pw-display mt-0.5 text-4xl text-on-surface">EXPLORER RECORD</h2>
 					</div>
-					<span
-						class="pw-mono rounded-full border-2 border-dashed border-outline bg-accent px-3 py-1 text-xs font-bold uppercase text-on-accent"
-					>
-						VERIFIED ARCHIVE
-					</span>
+					<span class="pw-sticker bg-accent text-on-accent">VERIFIED ARCHIVE</span>
 				</div>
 
-				<div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-					<div class="border-l-2 border-outline pl-3">
+				<div
+					class="mt-6 grid grid-cols-2 divide-x-2 divide-y-2 divide-outline border-2 border-outline"
+				>
+					<div class="p-4">
 						<div class="pw-mono text-[10px] uppercase text-on-surface-muted">TOTAL PTS</div>
-						<div bind:this={pointsEl} class="pw-display mt-1 text-5xl text-on-surface">
-							{expedition.totalPoints}
+						<div class="pw-display mt-1 text-5xl text-on-surface">{expedition.totalPoints}</div>
+					</div>
+					<div class="p-4">
+						<div class="pw-mono text-[10px] uppercase text-on-surface-muted">MISSIONS DONE</div>
+						<div class="pw-display mt-1 text-5xl text-on-surface">
+							{expedition.completedCount}/{MISSIONS.length}
 						</div>
 					</div>
-					<div class="border-l-2 border-outline pl-3">
-						<div class="pw-mono text-[10px] uppercase text-on-surface-muted">MISSIONS</div>
-						<div class="pw-display mt-1 text-5xl text-on-surface">{expedition.completedCount}</div>
-					</div>
-					<div class="border-l-2 border-outline pl-3">
+					<div class="p-4">
 						<div class="pw-mono text-[10px] uppercase text-on-surface-muted">STAMPS</div>
-						<div bind:this={stampsEl} class="pw-display mt-1 text-5xl text-secondary">
+						<div class="pw-display mt-1 text-5xl text-secondary">
 							{String(expedition.completedCount).padStart(2, '0')}
 						</div>
 					</div>
-					<div class="border-l-2 border-outline pl-3">
+					<div class="p-4">
 						<div class="pw-mono text-[10px] uppercase text-on-surface-muted">CREW RANK</div>
 						<div class="pw-display mt-1 text-5xl text-on-surface">
 							{expedition.activeTeam ? `#0${expedition.activeTeam.rank}` : '--'}
@@ -503,7 +595,7 @@
 			</div>
 
 			<div
-				class="pw-mono mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-outline-subtle pt-4 text-xs uppercase text-on-surface-muted"
+				class="pw-mono mt-6 flex flex-wrap items-center justify-between gap-2 border-t-2 border-outline pt-4 text-xs uppercase text-on-surface-muted"
 			>
 				<span>
 					{expedition.activeTeam
