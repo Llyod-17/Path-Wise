@@ -1,13 +1,20 @@
 <script lang="ts">
 	import PassportStamp from '#lib/components/domain/PassportStamp.svelte';
+	import AudioPronunciationButton from '#lib/components/ui/AudioPronunciationButton.svelte';
 	import { CULTURAL_CARDS } from '#lib/data/cultural-cards';
 	import { MISSIONS, getMissionById } from '#lib/data/missions';
 	import { loc } from '#lib/i18n';
+	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import { toasts } from '#lib/stores/toast.svelte';
 	import type { MissionCategory } from '#lib/types/domain';
-	import { Check, Copy, Printer, Volume2 } from 'lucide-svelte';
+	import { animateCounter, animateShowcaseHero } from '#lib/utils/motion';
+	import { Check, Copy, Printer } from 'lucide-svelte';
+	import { onMount } from 'svelte';
 
+	let rootEl: HTMLElement | null = null;
+	let missionsCounterEl: HTMLElement | null = null;
+	let pointsCounterEl: HTMLElement | null = null;
 	let copied = $state(false);
 
 	let savedCards = $derived(
@@ -37,10 +44,12 @@
 	}
 
 	function printPassport() {
+		audio.tap();
 		if (typeof window !== 'undefined') window.print();
 	}
 
 	async function copyPassportSummary() {
+		audio.tap();
 		const lines = [
 			`PATHWISE — LANGKAH DUNIA // OFFICIAL EXPLORER PASSPORT`,
 			`EXPLORER: ${expedition.state.profile.displayName || 'Explorer'}`,
@@ -58,18 +67,21 @@
 		}
 	}
 
-	function speakCard(expression: string, lang: string) {
-		if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-		try {
-			window.speechSynthesis.cancel();
-			const utter = new SpeechSynthesisUtterance(expression.replace(/\([^)]*\)/g, '').trim());
-			utter.lang = lang;
-			utter.rate = 0.92;
-			window.speechSynthesis.speak(utter);
-		} catch {
-			// Ignore speech error
-		}
-	}
+	onMount(() => {
+		if (!rootEl) return;
+		const ctx = animateShowcaseHero(rootEl);
+		return () => ctx?.revert();
+	});
+
+	$effect(() => {
+		const count = expedition.completedCount;
+		if (missionsCounterEl) animateCounter(missionsCounterEl, count, { pad: 2, duration: 0.7 });
+	});
+
+	$effect(() => {
+		const pts = expedition.totalPoints;
+		if (pointsCounterEl) animateCounter(pointsCounterEl, pts, { duration: 0.8 });
+	});
 
 	function formatDate(iso: string): string {
 		try {
@@ -88,9 +100,10 @@
 	<title>PathWise — Explorer Passport</title>
 </svelte:head>
 
-<div class="space-y-8">
+<div class="space-y-8" bind:this={rootEl}>
 	<!-- 1:1 STITCH BLACK OFFICIAL CREDENTIAL HERO -->
 	<section
+		data-stagger
 		class="print-passport-sheet border-2 border-outline bg-surface-dark p-6 text-on-surface-dark sm:p-10"
 	>
 		<div class="grid grid-cols-1 items-end gap-6 lg:grid-cols-12">
@@ -158,7 +171,7 @@
 	</section>
 
 	<!-- 01 // PASSPORT VISAS & MILESTONES — ACHIEVEMENT STAMPS (1:1 STITCH) -->
-	<section class="print-passport-sheet pw-card p-6">
+	<section data-scroll-band class="print-passport-sheet pw-card p-6">
 		<div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-outline pb-4">
 			<div>
 				<span class="pw-mono text-xs uppercase text-on-surface-muted">
@@ -193,7 +206,7 @@
 	</section>
 
 	<!-- 02 // SKILL COLLECTION + 03 // EXPEDITION RECORD (1:1 STITCH) -->
-	<section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+	<section data-scroll-band class="grid grid-cols-1 gap-6 lg:grid-cols-12">
 		<div class="print-passport-sheet pw-card p-6 lg:col-span-7">
 			<span class="pw-mono text-xs uppercase text-on-surface-muted">
 				02 // DEVELOPED CAPABILITIES
@@ -240,7 +253,7 @@
 			<div class="mt-6 grid grid-cols-2 gap-6">
 				<div class="border-l-2 border-outline pl-3">
 					<div class="pw-mono text-[11px] uppercase text-on-surface-muted">MISSIONS</div>
-					<div class="pw-display mt-1 text-6xl text-on-surface">
+					<div bind:this={missionsCounterEl} class="pw-display mt-1 text-6xl text-on-surface">
 						{String(expedition.completedCount).padStart(2, '0')}
 					</div>
 				</div>
@@ -252,7 +265,9 @@
 				</div>
 				<div class="border-l-2 border-outline pl-3">
 					<div class="pw-mono text-[11px] uppercase text-on-surface-muted">TOTAL PTS</div>
-					<div class="pw-display mt-1 text-6xl text-secondary">{expedition.totalPoints}</div>
+					<div bind:this={pointsCounterEl} class="pw-display mt-1 text-6xl text-secondary">
+						{expedition.totalPoints}
+					</div>
 				</div>
 				<div class="border-l-2 border-outline pl-3">
 					<div class="pw-mono text-[11px] uppercase text-on-surface-muted">SAVED CARDS</div>
@@ -331,20 +346,22 @@
 			<div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 				{#each savedCards as card (card.id)}
 					<div
-						class="flex items-start justify-between gap-3 border-2 border-outline bg-primary-tint p-4"
+						class="flex flex-col justify-between gap-3 border-2 border-outline bg-primary-tint p-4"
 					>
 						<div>
 							<p class="pw-display text-2xl text-on-surface">{card.expression}</p>
+							<p class="pw-mono mt-0.5 text-[11px] text-secondary">{card.pronunciation}</p>
 							<p class="mt-1 text-xs text-on-surface">{loc(card.meaning, expedition.locale)}</p>
 						</div>
-						<button
-							type="button"
-							onclick={() => speakCard(card.expression, card.speechLang)}
-							aria-label="Listen pronunciation"
-							class="no-print inline-flex h-9 w-9 shrink-0 items-center justify-center border-2 border-outline bg-surface-card text-on-surface hover:bg-accent"
-						>
-							<Volume2 class="h-4 w-4" aria-hidden="true" />
-						</button>
+						<div class="no-print border-t border-outline pt-3">
+							<AudioPronunciationButton
+								id="passport-{card.id}"
+								text={card.expression}
+								lang={card.speechLang}
+								variant="compact"
+								showSpeed={true}
+							/>
+						</div>
 					</div>
 				{/each}
 			</div>

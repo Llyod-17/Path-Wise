@@ -4,8 +4,13 @@
 	import { loc } from '#lib/i18n';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import type { GlobalContext } from '#lib/types/domain';
+	import { animateCounter, animateDispatchSwap, animateShowcaseHero } from '#lib/utils/motion';
 	import { ArrowUpRight } from 'lucide-svelte';
+	import { onMount } from 'svelte';
 
+	let rootEl: HTMLElement | null = null;
+	let dispatchCardEl: HTMLElement | null = null;
+	let progressEl: HTMLElement | null = null;
 	let selectedCityId = $state<GlobalContext['cityId']>('tokyo');
 
 	let cityMissions = $derived(MISSIONS.filter((m) => m.globalContext.cityId === selectedCityId));
@@ -13,15 +18,32 @@
 	let nextLocked = $derived(
 		MISSIONS.find((m) => !expedition.state.completions[m.id]) ?? MISSIONS[0]
 	);
+
+	function handleSelectCity(id: GlobalContext['cityId']) {
+		selectedCityId = id;
+		if (dispatchCardEl) animateDispatchSwap(dispatchCardEl);
+	}
+
+	onMount(() => {
+		if (!rootEl) return;
+		const ctx = animateShowcaseHero(rootEl);
+		return () => ctx?.revert();
+	});
+
+	$effect(() => {
+		const pct = expedition.overallProgressPct;
+		if (progressEl) animateCounter(progressEl, pct, { suffix: '%', duration: 0.7 });
+	});
 </script>
 
 <svelte:head>
 	<title>PathWise — My Journey | Interactive Expedition Map</title>
 </svelte:head>
 
-<div class="space-y-8">
+<div class="space-y-8" bind:this={rootEl}>
 	<!-- 1:1 STITCH MY JOURNEY HERO -->
 	<section
+		data-stagger
 		class="flex flex-col gap-4 border-b-2 border-outline pb-6 md:flex-row md:items-end md:justify-between"
 	>
 		<div>
@@ -31,8 +53,18 @@
 				PERSONAL EXPEDITION / JOURNEY 001
 			</span>
 			<h1 class="pw-display mt-3 text-[54px] leading-[0.92] text-on-surface sm:text-[74px]">
-				YOUR WORLD IS<br />
-				STILL <span class="inline-block bg-surface-dark px-2.5 text-primary">UNFINISHED.</span>
+				{#if expedition.locale === 'id'}
+					DUNIAMU MASIH<br />
+					<span data-hero-highlight class="inline-block bg-surface-dark px-2.5 text-primary">
+						MENUNGGU DIJELAJAHI.
+					</span>
+				{:else}
+					YOUR WORLD IS<br />
+					STILL
+					<span data-hero-highlight class="inline-block bg-surface-dark px-2.5 text-primary">
+						UNFINISHED.
+					</span>
+				{/if}
 			</h1>
 			<p class="mt-2 text-sm font-bold text-on-surface">
 				Track: Technology, Language & Leadership Global Inspiration Corridor
@@ -42,7 +74,7 @@
 		<div class="flex gap-8">
 			<div>
 				<span class="pw-mono text-[11px] uppercase text-on-surface-muted">PROGRESS</span>
-				<div class="pw-display text-6xl leading-none text-on-surface">
+				<div bind:this={progressEl} class="pw-display text-6xl leading-none text-on-surface">
 					{expedition.overallProgressPct}%
 				</div>
 			</div>
@@ -56,18 +88,16 @@
 	</section>
 
 	<!-- ATLAS PLATE + ACTIVE CHECKPOINT CARD -->
-	<section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+	<section data-stagger class="grid grid-cols-1 gap-6 lg:grid-cols-12">
 		<div class="lg:col-span-8">
-			<WorldExpeditionMap
-				{selectedCityId}
-				onSelectCity={(id: GlobalContext['cityId']) => {
-					selectedCityId = id;
-				}}
-			/>
+			<WorldExpeditionMap {selectedCityId} onSelectCity={handleSelectCity} />
 		</div>
 
 		<aside class="lg:col-span-4">
-			<div class="pw-card-shadow flex h-full flex-col justify-between p-5">
+			<div
+				bind:this={dispatchCardEl}
+				class="pw-card-shadow flex h-full flex-col justify-between p-5"
+			>
 				<div>
 					<div class="flex items-center justify-between border-b border-outline pb-3">
 						<span
@@ -145,7 +175,7 @@
 	</section>
 
 	<!-- 02 // EXPEDITION TIMELINE + 03 // NEXT DESTINATION DARK CARD (1:1 STITCH) -->
-	<section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+	<section data-scroll-band class="grid grid-cols-1 gap-6 lg:grid-cols-12">
 		<div class="pw-card p-6 lg:col-span-8">
 			<h2 class="pw-display border-b-2 border-outline pb-3 text-4xl text-on-surface">
 				02 // EXPEDITION TIMELINE

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import LanguageToggle from '#lib/components/layout/LanguageToggle.svelte';
+	import SoundToggle from '#lib/components/layout/SoundToggle.svelte';
+	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import { toasts } from '#lib/stores/toast.svelte';
 	import type { MissionCategory } from '#lib/types/domain';
@@ -24,6 +26,7 @@
 	);
 
 	function toggleInterest(cat: MissionCategory) {
+		audio.tap();
 		if (interests.includes(cat)) {
 			if (interests.length === 1) return;
 			interests = interests.filter((c) => c !== cat);
@@ -34,6 +37,7 @@
 
 	function handleSave(e: SubmitEvent) {
 		e.preventDefault();
+		audio.correct();
 		expedition.updatePreferences({
 			displayName: displayName || 'Explorer',
 			school,
@@ -44,6 +48,7 @@
 	}
 
 	function handleLoadDemo() {
+		audio.correct();
 		expedition.loadDemoPreset();
 		displayName = expedition.state.profile.displayName;
 		school = expedition.state.profile.school;
@@ -53,6 +58,7 @@
 	}
 
 	function handleConfirmReset() {
+		audio.tap();
 		expedition.resetAll();
 		confirmResetOpen = false;
 		void goto('/');
@@ -111,10 +117,11 @@
 
 				<div class="mt-4">
 					<span class="pw-mono block text-xs uppercase text-on-surface-muted">
-						INTERFACE LANGUAGE
+						INTERFACE LANGUAGE & SOUND
 					</span>
-					<div class="mt-2">
+					<div class="mt-2 flex flex-wrap items-center gap-2">
 						<LanguageToggle />
+						<SoundToggle />
 					</div>
 				</div>
 			</section>
@@ -154,7 +161,10 @@
 						{#each timeOptions as mins (mins)}
 							<button
 								type="button"
-								onclick={() => (availableMinutes = mins)}
+								onclick={() => {
+									audio.tap();
+									availableMinutes = mins;
+								}}
 								aria-pressed={availableMinutes === mins}
 								class="pw-mono min-h-[40px] border-2 border-outline px-3 py-1.5 text-xs font-bold uppercase {availableMinutes ===
 								mins

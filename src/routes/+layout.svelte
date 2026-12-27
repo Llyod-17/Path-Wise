@@ -8,6 +8,7 @@
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import ToastViewport from '#lib/components/ui/ToastViewport.svelte';
+	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
@@ -16,6 +17,7 @@
 
 	onMount(() => {
 		expedition.init();
+		audio.init();
 	});
 </script>
 

@@ -3,18 +3,88 @@
 	import FocusTimer from '#lib/components/domain/FocusTimer.svelte';
 	import MissionMiniQuest from '#lib/components/domain/MissionMiniQuest.svelte';
 	import PassportStamp from '#lib/components/domain/PassportStamp.svelte';
+	import AudioPronunciationButton from '#lib/components/ui/AudioPronunciationButton.svelte';
 	import { getCulturalCardById } from '#lib/data/cultural-cards';
 	import { getMissionById } from '#lib/data/missions';
 	import { loc } from '#lib/i18n';
+	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
-	import { animateStampSlam, fireStampCelebration } from '#lib/utils/motion';
-	import { ArrowRight, Award, CheckCircle2, Play, Volume2, X } from 'lucide-svelte';
-	import { tick } from 'svelte';
+	import { animateShowcaseHero, animateStampSlam, fireStampCelebration } from '#lib/utils/motion';
+	import { ArrowRight, Award, CheckCircle2, Headphones, Play, X } from 'lucide-svelte';
+	import { onMount, tick } from 'svelte';
 	import { fade, scale } from 'svelte/transition';
 
+	interface AudioPracticeClip {
+		id: string;
+		tag: string;
+		lang: string;
+		text: string;
+		hintId: string;
+		hintEn: string;
+	}
+
+	const LANGUAGE_STUDIO_CLIPS: Record<string, AudioPracticeClip[]> = {
+		'daily-expression': [
+			{
+				id: 'studio-de-1',
+				tag: 'EN-GB · GREETING',
+				lang: 'en-GB',
+				text: 'Could you please explain that one more time? I want to make sure I understand clearly.',
+				hintId: 'Ungkapan sopan meminta pengulangan di kelas internasional.',
+				hintEn: 'Polite phrase to ask for repetition in an international class.'
+			},
+			{
+				id: 'studio-de-2',
+				tag: 'EN-GB · TEAMWORK',
+				lang: 'en-GB',
+				text: 'That is a great point. Let us combine our ideas and test a quick prototype together.',
+				hintId: 'Kalimat kolaborasi saat kerja kelompok lintas negara.',
+				hintEn: 'Collaborative phrase for cross-border team projects.'
+			}
+		],
+		'cross-culture-introduction': [
+			{
+				id: 'studio-cci-1',
+				tag: 'EN-SG · 45S INTRO SCRIPT',
+				lang: 'en-SG',
+				text: 'Hi everyone! My name is Nadia, and I am a student from Indonesia. I am passionate about web technology and sustainable communities. In my city, we love working together through gotong royong, and I am excited to learn from peers across Asia and Europe!',
+				hintId: 'Contoh skrip perkenalan 45 detik — dengarkan 0.7x SLOW untuk latihan intonasi.',
+				hintEn: '45-second sample intro script — switch to 0.7x SLOW to practice rhythm.'
+			},
+			{
+				id: 'studio-cci-2',
+				tag: 'EN-GB · FOLLOW-UP',
+				lang: 'en-GB',
+				text: 'What is one local tradition from your hometown that inspires how you collaborate?',
+				hintId: 'Pertanyaan pemantik ramah untuk teman sebaya dari negara lain.',
+				hintEn: 'Friendly ice-breaker question for peers from another country.'
+			}
+		],
+		'culture-exchange-card': [
+			{
+				id: 'studio-cec-1',
+				tag: 'EN-GB · CULTURAL SUMMARY',
+				lang: 'en-GB',
+				text: 'Gotong royong is the Indonesian spirit of mutual cooperation where neighbors and students unite to solve shared challenges together.',
+				hintId: 'Ringkasan bahasa Inggris untuk Culture Exchange Card kamu.',
+				hintEn: 'English summary sample for your Culture Exchange Card.'
+			},
+			{
+				id: 'studio-cec-2',
+				tag: 'ID-ID · RINGKASAN INDONESIA',
+				lang: 'id-ID',
+				text: 'Gotong royong adalah semangat kerja sama warga dan pelajar Indonesia untuk menyelesaikan tantangan bersama secara sukarela.',
+				hintId: 'Padanan bahasa Indonesia yang natural untuk pembaca lokal.',
+				hintEn: 'Natural Indonesian counterpart for local readers.'
+			}
+		]
+	};
+
+	let rootEl = $state<HTMLElement | null>(null);
 	let mission = $derived(getMissionById(page.params.id ?? ''));
 	let completion = $derived(mission ? expedition.state.completions[mission.id] : undefined);
 	let culturalCard = $derived(mission ? getCulturalCardById(mission.culturalCardId) : undefined);
+	let studioClips = $derived(mission ? (LANGUAGE_STUDIO_CLIPS[mission.id] ?? []) : []);
 
 	let checkedCriteria = $state<Record<number, boolean>>({});
 	let reflectionNote = $state('');
@@ -23,7 +93,14 @@
 	let formError = $state('');
 	let showCeremonyModal = $state(false);
 	let ceremonyStampEl = $state<HTMLElement | null>(null);
+	let ceremonyModalEl = $state<HTMLElement | null>(null);
 	let lastMissionId = $state('');
+
+	onMount(() => {
+		if (!rootEl) return;
+		const ctx = animateShowcaseHero(rootEl);
+		return () => ctx?.revert();
+	});
 
 	$effect(() => {
 		const id = mission?.id ?? '';
@@ -54,38 +131,26 @@
 		return Math.round((doneSteps / totalSteps) * 100);
 	});
 
-	function speakCultural() {
-		if (!culturalCard || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-		try {
-			window.speechSynthesis.cancel();
-			const utter = new SpeechSynthesisUtterance(
-				culturalCard.expression.replace(/\([^)]*\)/g, '').trim()
-			);
-			utter.lang = culturalCard.speechLang;
-			utter.rate = 0.92;
-			window.speechSynthesis.speak(utter);
-		} catch {
-			// Ignore speech failure
-		}
-	}
-
 	async function handleClaim(e: SubmitEvent) {
 		e.preventDefault();
 		if (!mission || completion) return;
 		formError = '';
 
 		if (!miniQuestPassed) {
+			audio.error();
 			formError = expedition.dict.missionDetail.errMiniQuest;
 			return;
 		}
 
 		const allChecked = mission.completionCriteria.every((_, idx) => Boolean(checkedCriteria[idx]));
 		if (!allChecked) {
+			audio.error();
 			formError = expedition.dict.missionDetail.errCriteria;
 			return;
 		}
 
 		if (reflectionNote.trim().length < 15) {
+			audio.error();
 			formError = expedition.dict.missionDetail.errReflection;
 			return;
 		}
@@ -94,8 +159,9 @@
 		if (result.awarded) {
 			showCeremonyModal = true;
 			await tick();
+			audio.stamp();
 			if (ceremonyStampEl) {
-				animateStampSlam(ceremonyStampEl);
+				animateStampSlam(ceremonyStampEl, ceremonyModalEl);
 			}
 			fireStampCelebration();
 		}
@@ -122,7 +188,7 @@
 		<a href="/explore" class="pw-btn pw-btn-primary mt-4 text-xs">BACK TO ARCHIVE</a>
 	</div>
 {:else}
-	<div class="space-y-8">
+	<div class="space-y-8" bind:this={rootEl}>
 		<!-- Breadcrumb + Metadata Strip (1:1 Stitch) -->
 		<div class="pw-mono flex flex-wrap items-center justify-between gap-2 text-xs uppercase">
 			<div class="flex items-center gap-2 text-secondary">
@@ -311,17 +377,81 @@
 						</p>
 					</div>
 
-					<button
-						type="button"
-						onclick={speakCultural}
-						class="pw-btn pw-btn-dark mt-4 w-full text-xs"
-					>
-						<Volume2 class="h-4 w-4" aria-hidden="true" />
-						{expedition.dict.dashboard.listenAudio}
-					</button>
+					<div class="mt-4">
+						<AudioPronunciationButton
+							id="field-{culturalCard.id}"
+							text={culturalCard.expression}
+							lang={culturalCard.speechLang}
+							variant="dark"
+							showSpeed={true}
+						/>
+						{#if audio.unsupportedNotice}
+							<p class="mt-2 text-xs font-bold text-error" role="status">
+								{expedition.dict.dashboard.audioUnsupported}
+							</p>
+						{/if}
+					</div>
 				</div>
 			{/if}
 		</section>
+
+		{#if studioClips.length > 0}
+			<section data-scroll-band class="pw-card p-6">
+				<div
+					class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-outline pb-3"
+				>
+					<div class="flex items-center gap-2">
+						<span
+							class="inline-flex h-8 w-8 items-center justify-center border-2 border-outline bg-accent text-on-accent"
+						>
+							<Headphones class="h-4 w-4" aria-hidden="true" />
+						</span>
+						<div>
+							<span class="pw-mono text-[11px] uppercase text-secondary">
+								LANGUAGE AUDIO PRACTICE STUDIO // INTERACTIVE VOICE
+							</span>
+							<h2 class="pw-display text-3xl leading-none text-on-surface">
+								{expedition.locale === 'id'
+									? 'LATIHAN PELAFALAN & INTONASI'
+									: 'PRONUNCIATION & INTONATION LAB'}
+							</h2>
+						</div>
+					</div>
+					<span class="pw-mono border border-outline bg-surface px-2 py-0.5 text-[11px] uppercase">
+						WEB SPEECH · 1.0x / 0.7x SLOW
+					</span>
+				</div>
+
+				<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+					{#each studioClips as clip (clip.id)}
+						<div class="flex flex-col justify-between border-2 border-outline bg-surface p-4">
+							<div>
+								<span
+									class="pw-mono inline-block border border-outline bg-secondary px-2 py-0.5 text-[10px] font-bold uppercase text-on-secondary"
+								>
+									{clip.tag}
+								</span>
+								<p class="mt-3 text-sm font-bold leading-relaxed text-on-surface">
+									"{clip.text}"
+								</p>
+								<p class="mt-1.5 text-xs text-on-surface-muted">
+									{expedition.locale === 'id' ? clip.hintId : clip.hintEn}
+								</p>
+							</div>
+							<div class="mt-4 border-t border-outline-subtle pt-3">
+								<AudioPronunciationButton
+									id={clip.id}
+									text={clip.text}
+									lang={clip.lang}
+									variant="dark"
+									showSpeed={true}
+								/>
+							</div>
+						</div>
+					{/each}
+				</div>
+			</section>
+		{/if}
 
 		<!-- 04 // EXPEDITION LEARNING JOURNEY (DARK QUEST + VERIFICATION + FOCUS INSTRUMENT) -->
 		<section id="interactive-quest" class="space-y-6">
@@ -395,6 +525,7 @@
 													type="checkbox"
 													checked={Boolean(checkedCriteria[idx])}
 													onchange={(e) => {
+														audio.tap();
 														checkedCriteria = {
 															...checkedCriteria,
 															[idx]: e.currentTarget.checked
@@ -485,6 +616,7 @@
 			aria-labelledby="ceremony-title"
 		>
 			<div
+				bind:this={ceremonyModalEl}
 				transition:scale={{ start: 0.94, duration: 200 }}
 				class="pw-card-shadow relative w-full max-w-[440px] p-6 text-center"
 			>

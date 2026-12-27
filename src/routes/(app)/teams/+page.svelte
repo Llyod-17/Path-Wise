@@ -1,10 +1,14 @@
 <script lang="ts">
 	import { loc } from '#lib/i18n';
+	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import { toasts } from '#lib/stores/toast.svelte';
+	import { animateShowcaseHero } from '#lib/utils/motion';
 	import { Check, Copy, LogOut } from 'lucide-svelte';
+	import { onMount } from 'svelte';
 	import { flip } from 'svelte/animate';
 
+	let rootEl: HTMLElement | null = null;
 	let joinCode = $state('');
 	let codeError = $state('');
 	let copiedCode = $state('');
@@ -14,19 +18,23 @@
 		codeError = '';
 		const joined = expedition.joinTeamByCode(joinCode);
 		if (joined) {
+			audio.correct();
 			toasts.push(`JOINED ${joined.name.toUpperCase()}`, 'gold');
 			joinCode = '';
 		} else {
+			audio.error();
 			codeError = expedition.dict.teams.codeNotFound;
 		}
 	}
 
 	function handleJoinTeam(teamId: string, name: string) {
+		audio.correct();
 		expedition.joinTeamById(teamId);
 		toasts.push(`JOINED ${name.toUpperCase()}`, 'gold');
 	}
 
 	async function copyTeamCode(code: string) {
+		audio.tap();
 		try {
 			await navigator.clipboard.writeText(code);
 			copiedCode = code;
@@ -36,15 +44,22 @@
 			// Ignore clipboard failure
 		}
 	}
+
+	onMount(() => {
+		if (!rootEl) return;
+		const ctx = animateShowcaseHero(rootEl);
+		return () => ctx?.revert();
+	});
 </script>
 
 <svelte:head>
 	<title>PathWise — Teams & Leaderboard</title>
 </svelte:head>
 
-<div class="space-y-8">
+<div class="space-y-8" bind:this={rootEl}>
 	<!-- 1:1 STITCH TEAMS HERO -->
 	<section
+		data-stagger
 		class="flex flex-col gap-4 border-b-2 border-outline pb-6 md:flex-row md:items-end md:justify-between"
 	>
 		<div>
@@ -54,7 +69,10 @@
 				01 // COLLABORATIVE EXPEDITIONS
 			</span>
 			<h1 class="pw-display mt-3 text-[54px] leading-[0.92] text-on-surface sm:text-[76px]">
-				NO EXPLORER MOVES <span class="inline-block bg-surface-dark px-2.5 text-primary">
+				NO EXPLORER MOVES <span
+					data-hero-highlight
+					class="inline-block bg-surface-dark px-2.5 text-primary"
+				>
 					ALONE.
 				</span>
 			</h1>
@@ -140,7 +158,10 @@
 						</button>
 						<button
 							type="button"
-							onclick={() => expedition.leaveTeam()}
+							onclick={() => {
+								audio.tap();
+								expedition.leaveTeam();
+							}}
 							class="pw-btn pw-btn-secondary text-xs"
 						>
 							<LogOut class="h-3.5 w-3.5" aria-hidden="true" />
@@ -186,34 +207,42 @@
 
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				{#each expedition.teamsWithLiveScores as team (team.id)}
-					<div class="pw-card flex flex-col justify-between p-5">
-						<div>
-							<div class="flex items-center justify-between gap-2">
-								<span class="pw-mono text-xs font-bold uppercase text-secondary">{team.code}</span>
-								<span
-									class="pw-mono border border-outline bg-accent px-2 py-0.5 text-[11px] font-bold text-on-accent"
-								>
-									{team.totalPoints} PTS
-								</span>
+					<div class="pw-ticket-wrap">
+						<div class="pw-ticket-surface pw-card flex h-full flex-col justify-between p-5">
+							<div>
+								<div class="flex items-center justify-between gap-2">
+									<span class="pw-mono text-xs font-bold uppercase text-secondary">
+										{team.code}
+									</span>
+									<span
+										class="pw-mono border border-outline bg-accent px-2 py-0.5 text-[11px] font-bold text-on-accent"
+									>
+										{team.totalPoints} PTS
+									</span>
+								</div>
+								<h3 class="mt-2 text-lg font-bold text-on-surface">{team.name}</h3>
+								<p class="mt-1 text-xs text-on-surface-muted">
+									{loc(team.motto, expedition.locale)}
+								</p>
 							</div>
-							<h3 class="mt-2 text-lg font-bold text-on-surface">{team.name}</h3>
-							<p class="mt-1 text-xs text-on-surface-muted">{loc(team.motto, expedition.locale)}</p>
-						</div>
 
-						<div class="mt-4 flex items-center justify-between border-t border-outline-subtle pt-3">
-							<span class="pw-mono text-[11px] uppercase text-on-surface-muted">
-								{team.members.length} MEMBERS
-							</span>
-							<button
-								type="button"
-								onclick={() => handleJoinTeam(team.id, team.name)}
-								disabled={team.hasCurrentUser}
-								class="pw-btn min-h-[36px] px-3 py-1 text-xs {team.hasCurrentUser
-									? 'pw-btn-lime'
-									: 'pw-btn-primary'}"
+							<div
+								class="mt-4 flex items-center justify-between border-t border-outline-subtle pt-3"
 							>
-								{team.hasCurrentUser ? 'ACTIVE CREW' : 'JOIN CREW'}
-							</button>
+								<span class="pw-mono text-[11px] uppercase text-on-surface-muted">
+									{team.members.length} MEMBERS
+								</span>
+								<button
+									type="button"
+									onclick={() => handleJoinTeam(team.id, team.name)}
+									disabled={team.hasCurrentUser}
+									class="pw-btn min-h-[36px] px-3 py-1 text-xs {team.hasCurrentUser
+										? 'pw-btn-lime'
+										: 'pw-btn-primary'}"
+								>
+									{team.hasCurrentUser ? 'ACTIVE CREW' : 'JOIN CREW'}
+								</button>
+							</div>
 						</div>
 					</div>
 				{/each}
@@ -222,7 +251,7 @@
 	</section>
 
 	<!-- 03 // GLOBAL LEADERBOARD (1:1 STITCH + ANIMATE:FLIP) -->
-	<section class="pw-card p-6">
+	<section data-scroll-band class="pw-card p-6">
 		<div class="flex flex-wrap items-end justify-between gap-2 border-b-2 border-outline pb-3">
 			<div>
 				<span class="pw-mono text-xs uppercase text-secondary">03 // SEASON 04 STANDINGS</span>

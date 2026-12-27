@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import { toasts } from '#lib/stores/toast.svelte';
 
 	function pickLocale(next: 'id' | 'en') {
 		if (expedition.locale === next) return;
+		audio.tap();
 		expedition.setLocale(next);
 		toasts.push(
 			next === 'id' ? 'Bahasa diubah ke Indonesia' : 'Language switched to English',

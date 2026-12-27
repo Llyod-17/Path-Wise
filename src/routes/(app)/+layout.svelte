@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import LanguageToggle from '#lib/components/layout/LanguageToggle.svelte';
+	import SoundToggle from '#lib/components/layout/SoundToggle.svelte';
+	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import {
 		BookOpen,
@@ -12,6 +14,7 @@
 		Users,
 		X
 	} from 'lucide-svelte';
+	import { fly } from 'svelte/transition';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -118,6 +121,7 @@
 			</nav>
 
 			<div class="flex items-center gap-2">
+				<SoundToggle />
 				<LanguageToggle />
 
 				<a
@@ -139,7 +143,10 @@
 
 				<button
 					type="button"
-					onclick={() => (mobileDrawerOpen = !mobileDrawerOpen)}
+					onclick={() => {
+						audio.tap();
+						mobileDrawerOpen = !mobileDrawerOpen;
+					}}
 					aria-label="Toggle navigation menu"
 					aria-expanded={mobileDrawerOpen}
 					class="inline-flex h-10 w-10 items-center justify-center border-2 border-outline bg-surface-card text-on-surface hover:bg-accent xl:hidden"
@@ -182,7 +189,11 @@
 	</header>
 
 	<main class="mx-auto w-full max-w-[1600px] flex-1 px-4 py-8 md:px-12 md:py-10">
-		{@render children()}
+		{#key page.url.pathname}
+			<div in:fly={{ y: 12, duration: 220 }}>
+				{@render children()}
+			</div>
+		{/key}
 	</main>
 
 	<footer class="no-print border-t-2 border-outline bg-surface-card">

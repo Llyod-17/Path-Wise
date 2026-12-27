@@ -1,9 +1,11 @@
 <script lang="ts">
+	import AudioPronunciationButton from '#lib/components/ui/AudioPronunciationButton.svelte';
 	import { loc } from '#lib/i18n';
+	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import { toasts } from '#lib/stores/toast.svelte';
 	import type { MiniQuest } from '#lib/types/domain';
-	import { Check, CheckCircle2, RotateCw, Volume2 } from 'lucide-svelte';
+	import { Check, CheckCircle2, RotateCw } from 'lucide-svelte';
 	import { slide } from 'svelte/transition';
 
 	interface Props {
@@ -21,6 +23,7 @@
 	let flippedIds = $state<Record<number, boolean>>({});
 
 	function notifyPass() {
+		audio.correct();
 		if (!passed) {
 			toasts.push(
 				expedition.locale === 'id'
@@ -37,6 +40,7 @@
 		quizSubmitted = true;
 		const allAnswered = quest.questions.every((_, i) => quizAnswers[i] !== undefined);
 		if (!allAnswered) {
+			audio.error();
 			quizFeedback =
 				expedition.locale === 'id'
 					? 'Jawab seluruh pertanyaan sebelum memeriksa.'
@@ -48,12 +52,14 @@
 			quizFeedback = `SKOR: ${correctCount}/${quest.questions.length} — LULUS!`;
 			notifyPass();
 		} else {
+			audio.error();
 			quizFeedback = `SKOR: ${correctCount}/${quest.questions.length} — Periksa pembahasan lalu perbaiki jawaban.`;
 		}
 	}
 
 	function guessMyth(idx: number, userThinksMyth: boolean) {
 		if (quest.kind !== 'myth-reality') return;
+		audio.tap();
 		mythGuesses = { ...mythGuesses, [idx]: userThinksMyth };
 		if (quest.items.every((_, i) => mythGuesses[i] !== undefined)) {
 			notifyPass();
@@ -62,22 +68,10 @@
 
 	function flipCard(idx: number) {
 		if (quest.kind !== 'flashcards') return;
+		audio.flip();
 		flippedIds = { ...flippedIds, [idx]: !flippedIds[idx] };
 		if (Object.keys(flippedIds).length >= quest.cards.length) {
 			notifyPass();
-		}
-	}
-
-	function speakCard(text: string, lang?: string) {
-		if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-		try {
-			window.speechSynthesis.cancel();
-			const utter = new SpeechSynthesisUtterance(text.replace(/"/g, ''));
-			utter.lang = lang || 'en-GB';
-			utter.rate = 0.92;
-			window.speechSynthesis.speak(utter);
-		} catch {
-			// Ignore speech error
 		}
 	}
 </script>
@@ -119,6 +113,7 @@
 							<button
 								type="button"
 								onclick={() => {
+									audio.tap();
 									quizAnswers = { ...quizAnswers, [qIdx]: optIdx };
 								}}
 								aria-pressed={quizAnswers[qIdx] === optIdx}
@@ -208,48 +203,62 @@
 		</div>
 	{:else if quest.kind === 'flashcards'}
 		<div class="mt-5 space-y-3">
-			<p class="pw-mono text-xs uppercase text-outline-subtle">
-				FLIP ALL {quest.cards.length} CARDS ({Object.keys(flippedIds).length}/{quest.cards.length} VIEWED)
-			</p>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<p class="pw-mono text-xs uppercase text-outline-subtle">
+					FLIP ALL {quest.cards.length} CARDS ({Object.keys(flippedIds).length}/{quest.cards.length} VIEWED)
+				</p>
+				<button
+					type="button"
+					onclick={() => audio.toggleSpeed()}
+					class="pw-mono border-2 border-accent px-2.5 py-1 text-[11px] font-bold uppercase transition-colors {audio.speechRate <
+					0.9
+						? 'bg-accent text-on-accent'
+						: 'bg-surface-dark text-accent hover:bg-accent hover:text-on-accent'}"
+				>
+					AUDIO SPEED: {audio.speechRate < 0.9 ? '0.7x SLOW' : '1.0x NORMAL'}
+				</button>
+			</div>
+
 			<div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
 				{#each quest.cards as card, idx (idx)}
-					<div class="pw-flip-scene h-[168px]">
+					<div class="pw-flip-scene h-[182px]">
 						<div class="pw-flip-card h-full w-full {flippedIds[idx] ? 'is-flipped' : ''}">
 							<!-- Front -->
 							<div
 								class="pw-flip-face absolute inset-0 flex flex-col justify-between border-2 border-outline-subtle/50 bg-surface-dark p-4"
 							>
-								<div class="flex items-start justify-between gap-2">
-									<button type="button" onclick={() => flipCard(idx)} class="flex-1 text-left">
-										<span class="pw-mono text-[10px] uppercase text-accent">CARD 0{idx + 1}</span>
-										<span class="mt-1 block text-sm font-bold text-on-surface-dark">
-											{loc(card.front, expedition.locale)}
+								<button type="button" onclick={() => flipCard(idx)} class="text-left">
+									<span class="pw-mono text-[10px] uppercase text-accent">CARD 0{idx + 1}</span>
+									<span class="mt-1 block text-sm font-bold text-on-surface-dark">
+										{loc(card.front, expedition.locale)}
+									</span>
+									{#if card.pronunciation}
+										<span class="pw-mono mt-1 block text-[11px] text-outline-subtle">
+											{card.pronunciation}
 										</span>
-										{#if card.pronunciation}
-											<span class="pw-mono mt-1 block text-[11px] text-outline-subtle">
-												{card.pronunciation}
-											</span>
-										{/if}
+									{/if}
+								</button>
+
+								<div class="flex flex-wrap items-center justify-between gap-2">
+									<button
+										type="button"
+										onclick={() => flipCard(idx)}
+										class="pw-mono inline-flex items-center gap-1 text-[11px] uppercase text-accent underline"
+									>
+										<RotateCw class="h-3 w-3" aria-hidden="true" />
+										FLIP CARD
 									</button>
 									{#if card.speechLang}
-										<button
-											type="button"
-											onclick={() => speakCard(loc(card.front, 'en'), card.speechLang)}
-											aria-label="Listen pronunciation"
-											class="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-accent text-accent hover:bg-accent hover:text-on-accent"
-										>
-											<Volume2 class="h-4 w-4" aria-hidden="true" />
-										</button>
+										<AudioPronunciationButton
+											id="fc-{idx}-front"
+											text={loc(card.front, 'en')}
+											lang={card.speechLang}
+											label="LISTEN"
+											variant="compact"
+											showSpeed={false}
+										/>
 									{/if}
 								</div>
-								<button
-									type="button"
-									onclick={() => flipCard(idx)}
-									class="pw-mono inline-flex items-center gap-1 self-start text-[11px] uppercase text-accent underline"
-								>
-									<RotateCw class="h-3 w-3" aria-hidden="true" />
-									FLIP CARD
-								</button>
 							</div>
 
 							<!-- Back -->
@@ -259,7 +268,7 @@
 								<p class="text-xs font-bold leading-relaxed text-on-accent">
 									{loc(card.back, expedition.locale)}
 								</p>
-								<div class="flex items-center justify-between">
+								<div class="flex flex-wrap items-center justify-between gap-2">
 									<button
 										type="button"
 										onclick={() => flipCard(idx)}
@@ -269,14 +278,14 @@
 										FRONT
 									</button>
 									{#if card.speechLang}
-										<button
-											type="button"
-											onclick={() => speakCard(loc(card.front, 'en'), card.speechLang)}
-											aria-label="Listen pronunciation"
-											class="inline-flex h-9 w-9 items-center justify-center border-2 border-outline bg-surface-card text-on-surface"
-										>
-											<Volume2 class="h-4 w-4" aria-hidden="true" />
-										</button>
+										<AudioPronunciationButton
+											id="fc-{idx}-back"
+											text={loc(card.front, 'en')}
+											lang={card.speechLang}
+											label="LISTEN"
+											variant="compact"
+											showSpeed={false}
+										/>
 									{/if}
 								</div>
 							</div>

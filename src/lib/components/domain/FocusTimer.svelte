@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import { Pause, Play, RotateCcw } from 'lucide-svelte';
 	import { onDestroy } from 'svelte';
@@ -14,6 +15,12 @@
 	let initializedFor = $state(-1);
 	let running = $state(false);
 	let intervalId: ReturnType<typeof setInterval> | null = null;
+
+	let displaySeconds = $derived(
+		initializedFor === defaultMinutes ? remainingSeconds : defaultMinutes * 60
+	);
+	let totalSeconds = $derived(Math.max(1, defaultMinutes * 60));
+	let progressRatio = $derived(Math.min(1, Math.max(0, displaySeconds / totalSeconds)));
 
 	$effect(() => {
 		if (initializedFor !== defaultMinutes) {
@@ -31,13 +38,20 @@
 		running = false;
 	}
 
+	function handlePause() {
+		audio.tap();
+		stopInterval();
+	}
+
 	function startTimer() {
 		if (running || remainingSeconds <= 0) return;
+		audio.tap();
 		running = true;
 		intervalId = setInterval(() => {
 			if (remainingSeconds <= 1) {
 				remainingSeconds = 0;
 				stopInterval();
+				audio.bell();
 			} else {
 				remainingSeconds -= 1;
 			}
@@ -45,6 +59,7 @@
 	}
 
 	function resetTimer() {
+		audio.tap();
 		stopInterval();
 		remainingSeconds = defaultMinutes * 60;
 	}
@@ -54,8 +69,8 @@
 	});
 
 	let formatted = $derived.by(() => {
-		const mins = Math.floor(remainingSeconds / 60);
-		const secs = remainingSeconds % 60;
+		const mins = Math.floor(displaySeconds / 60);
+		const secs = displaySeconds % 60;
 		return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 	});
 </script>
@@ -72,15 +87,30 @@
 			{formatted}
 		</div>
 		<p class="pw-mono mt-1 text-xs uppercase text-outline-subtle">
-			{running ? 'SESSION IN PROGRESS' : 'READY TO BEGIN SESSION'}
+			{displaySeconds === 0
+				? 'SESSION COMPLETE'
+				: running
+					? 'SESSION IN PROGRESS'
+					: 'READY TO BEGIN SESSION'}
 		</p>
+
+		<!-- Live Signal Lime Progress Bar -->
+		<div
+			class="mt-4 h-2.5 w-full overflow-hidden border border-outline-subtle/60 bg-surface-dark"
+			aria-hidden="true"
+		>
+			<div
+				class="h-full w-full origin-left bg-accent transition-transform duration-300"
+				style="transform: scaleX({progressRatio})"
+			></div>
+		</div>
 	</div>
 
 	<div class="grid grid-cols-3 gap-2">
 		<button
 			type="button"
 			onclick={startTimer}
-			disabled={running || remainingSeconds === 0}
+			disabled={running || displaySeconds === 0}
 			class="pw-btn pw-btn-primary text-xs"
 		>
 			<Play class="h-3.5 w-3.5" aria-hidden="true" />
@@ -88,7 +118,7 @@
 		</button>
 		<button
 			type="button"
-			onclick={stopInterval}
+			onclick={handlePause}
 			disabled={!running}
 			class="pw-btn pw-btn-secondary text-xs"
 		>

@@ -1,12 +1,18 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import LanguageToggle from '#lib/components/layout/LanguageToggle.svelte';
+	import SoundToggle from '#lib/components/layout/SoundToggle.svelte';
 	import { MISSIONS } from '#lib/data/missions';
 	import { loc } from '#lib/i18n';
+	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import { toasts } from '#lib/stores/toast.svelte';
 	import type { MissionCategory } from '#lib/types/domain';
+	import { animateShowcaseHero } from '#lib/utils/motion';
 	import { ArrowRight, Check } from 'lucide-svelte';
+	import { onMount } from 'svelte';
+
+	let rootEl: HTMLElement | null = null;
 
 	let displayName = $state(expedition.state.profile.displayName || '');
 	let school = $state(expedition.state.profile.school || '');
@@ -19,6 +25,7 @@
 	const sampleMission = MISSIONS[0];
 
 	function toggleInterest(cat: MissionCategory) {
+		audio.tap();
 		if (selectedInterests.includes(cat)) {
 			selectedInterests = selectedInterests.filter((c) => c !== cat);
 		} else {
@@ -36,13 +43,16 @@
 	function handleSubmit(e: SubmitEvent) {
 		e.preventDefault();
 		if (displayName.trim().length < 2) {
+			audio.error();
 			errorMsg = expedition.dict.onboarding.errName;
 			return;
 		}
 		if (selectedInterests.length === 0) {
+			audio.error();
 			errorMsg = expedition.dict.onboarding.errInterests;
 			return;
 		}
+		audio.correct();
 		expedition.completeOnboarding({
 			displayName,
 			school,
@@ -60,17 +70,24 @@
 	}
 
 	function loadDemo() {
+		audio.correct();
 		expedition.loadDemoPreset();
 		toasts.push('DEMO PRESET LOADED // NADIA KUSUMA', 'gold');
 		void goto('/dashboard');
 	}
+
+	onMount(() => {
+		if (!rootEl) return;
+		const ctx = animateShowcaseHero(rootEl);
+		return () => ctx?.revert();
+	});
 </script>
 
 <svelte:head>
 	<title>PathWise — Welcome & Expedition Onboarding</title>
 </svelte:head>
 
-<div class="flex min-h-screen flex-col bg-surface text-on-surface">
+<div class="flex min-h-screen flex-col bg-surface text-on-surface" bind:this={rootEl}>
 	<header class="border-b-2 border-outline bg-surface">
 		<div
 			class="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3.5 md:px-12"
@@ -84,6 +101,7 @@
 				</span>
 			</a>
 			<div class="flex items-center gap-2">
+				<SoundToggle />
 				<LanguageToggle />
 				<button type="button" onclick={loadDemo} class="pw-btn pw-btn-secondary text-xs">
 					DEMO PRESET
@@ -95,7 +113,7 @@
 	<main class="mx-auto w-full max-w-[1600px] flex-1 px-4 py-10 md:px-12">
 		<div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
 			<!-- Left Column: Hero + Onboarding Form (1:1 Stitch) -->
-			<div class="space-y-6 lg:col-span-6">
+			<div data-stagger class="space-y-6 lg:col-span-6">
 				<span
 					class="pw-mono inline-block bg-secondary px-2.5 py-1 text-xs uppercase text-on-secondary"
 				>
@@ -104,7 +122,9 @@
 
 				<h1 class="pw-display text-[56px] leading-[0.92] text-on-surface sm:text-[78px]">
 					EVERY SKILL STARTS<br />
-					<span class="inline-block bg-surface-dark px-2 text-primary">SOMEWHERE.</span>
+					<span data-hero-highlight class="inline-block bg-surface-dark px-2 text-primary">
+						SOMEWHERE.
+					</span>
 				</h1>
 
 				<p class="max-w-xl text-sm leading-relaxed text-on-surface-muted">
@@ -180,7 +200,10 @@
 							{#each timeOptions as mins (mins)}
 								<button
 									type="button"
-									onclick={() => (availableMinutes = mins)}
+									onclick={() => {
+										audio.tap();
+										availableMinutes = mins;
+									}}
 									aria-pressed={availableMinutes === mins}
 									class="pw-mono min-h-[44px] border-2 border-outline px-3 py-2 text-xs font-bold uppercase {availableMinutes ===
 									mins

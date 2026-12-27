@@ -2,12 +2,14 @@
 	import { goto } from '$app/navigation';
 	import PassportStamp from '#lib/components/domain/PassportStamp.svelte';
 	import LanguageToggle from '#lib/components/layout/LanguageToggle.svelte';
+	import SoundToggle from '#lib/components/layout/SoundToggle.svelte';
 	import { MISSIONS } from '#lib/data/missions';
 	import { loc } from '#lib/i18n';
 	import { rankMissions } from '#lib/scoring/adaptive-journey';
+	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import { toasts } from '#lib/stores/toast.svelte';
-	import { animateStaggerIn } from '#lib/utils/motion';
+	import { animateShowcaseHero } from '#lib/utils/motion';
 	import { ArrowUpRight, Lock, Users } from 'lucide-svelte';
 	import { onMount } from 'svelte';
 	import { flip } from 'svelte/animate';
@@ -89,6 +91,7 @@
 	];
 
 	function launchJudgeDemo() {
+		audio.correct();
 		expedition.loadDemoPreset();
 		toasts.push(
 			expedition.locale === 'id'
@@ -102,11 +105,8 @@
 
 	onMount(() => {
 		if (!rootEl) return;
-		animateStaggerIn(rootEl.querySelectorAll('[data-stagger]'), {
-			y: 12,
-			duration: 0.45,
-			stagger: 0.05
-		});
+		const ctx = animateShowcaseHero(rootEl);
+		return () => ctx?.revert();
 	});
 </script>
 
@@ -185,6 +185,7 @@
 			</nav>
 
 			<div class="flex items-center gap-2">
+				<SoundToggle />
 				<LanguageToggle />
 				<a href="/onboarding" class="pw-btn pw-btn-primary text-xs sm:text-sm">
 					<span>{expedition.locale === 'id' ? 'Mulai Misi' : 'Launch Mission'}</span>
@@ -216,13 +217,13 @@
 					>
 						{#if expedition.locale === 'id'}
 							TEMUKAN JALURMU.<br />
-							<span class="inline-block bg-surface-dark px-2.5 text-primary">
+							<span data-hero-highlight class="inline-block bg-surface-dark px-2.5 text-primary">
 								JELAJAHI DUNIA.
 							</span><br />
 							BERI DAMPAK.
 						{:else}
 							FIND YOUR PATH.<br />
-							<span class="inline-block bg-surface-dark px-2.5 text-primary">
+							<span data-hero-highlight class="inline-block bg-surface-dark px-2.5 text-primary">
 								EXPLORE THE WORLD.
 							</span><br />
 							MAKE AN IMPACT.
@@ -263,7 +264,10 @@
 							{#each windowOptions as opt (opt.mins)}
 								<button
 									type="button"
-									onclick={() => (windowFilter = opt.mins)}
+									onclick={() => {
+										audio.tap();
+										windowFilter = opt.mins;
+									}}
 									aria-pressed={windowFilter === opt.mins}
 									class="pw-mono min-h-[38px] border-2 border-outline px-3 py-1.5 text-xs font-medium uppercase transition-colors {windowFilter ===
 									opt.mins
@@ -320,7 +324,10 @@
 					</div>
 
 					<!-- Overlapping Checkpoint Card (1:1 Stitch signature!) -->
-					<div class="pw-card-shadow relative z-10 -mt-10 ml-0 max-w-md p-4 sm:-ml-8 sm:p-5">
+					<div
+						data-overlap-ticket
+						class="pw-card-shadow relative z-10 -mt-10 ml-0 max-w-md p-4 sm:-ml-8 sm:p-5"
+					>
 						<div class="flex items-start justify-between gap-3">
 							<div>
 								<span
@@ -349,6 +356,7 @@
 		<!-- 02 // DARK BAND: EXPEDITION ROUTE & CHECKPOINTS (1:1 STITCH) -->
 		<section
 			id="route-corridor"
+			data-scroll-band
 			class="border-y-2 border-outline bg-surface-dark py-10 text-on-surface-dark"
 		>
 			<div class="mx-auto max-w-[1600px] px-4 md:px-12">
@@ -432,7 +440,7 @@
 		</section>
 
 		<!-- 03 // ADAPTIVE MISSION ARCHIVE — RECOMMENDED FIELD TICKETS (1:1 STITCH) -->
-		<section id="missions" class="mx-auto max-w-[1600px] px-4 py-12 md:px-12">
+		<section id="missions" data-scroll-band class="mx-auto max-w-[1600px] px-4 py-12 md:px-12">
 			<div class="flex flex-wrap items-end justify-between gap-4 border-b-2 border-outline pb-4">
 				<div>
 					<span
@@ -452,62 +460,66 @@
 
 			<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
 				<!-- Left Featured Ticket -->
-				<div class="pw-card-shadow flex flex-col justify-between p-6 lg:col-span-5">
-					<div>
-						<div class="flex items-start justify-between gap-3">
-							<div>
-								<span
-									class="pw-mono border border-outline bg-accent px-2 py-0.5 text-xs font-bold uppercase text-on-accent"
-								>
-									TOP MATCH // {featuredTicket.score.total}% FIT
+				<div class="pw-ticket-wrap lg:col-span-5">
+					<div class="pw-ticket-surface pw-card-shadow flex h-full flex-col justify-between p-6">
+						<div>
+							<div class="flex items-start justify-between gap-3">
+								<div>
+									<span
+										class="pw-mono border border-outline bg-accent px-2 py-0.5 text-xs font-bold uppercase text-on-accent"
+									>
+										TOP MATCH // {featuredTicket.score.total}% FIT
+									</span>
+									<p class="pw-mono mt-2 text-xs uppercase text-on-surface-muted">
+										{featuredTicket.mission.code} // {loc(
+											featuredTicket.mission.globalContext.cityLabel,
+											expedition.locale
+										)}
+									</p>
+								</div>
+								<span class="pw-display text-6xl leading-none text-on-surface">
+									{featuredTicket.mission.code.slice(-3)}
 								</span>
-								<p class="pw-mono mt-2 text-xs uppercase text-on-surface-muted">
-									{featuredTicket.mission.code} // {loc(
-										featuredTicket.mission.globalContext.cityLabel,
-										expedition.locale
-									)}
-								</p>
 							</div>
-							<span class="pw-display text-6xl leading-none text-on-surface">
-								{featuredTicket.mission.code.slice(-3)}
-							</span>
+
+							<h3 class="mt-3 text-2xl font-bold text-on-surface">
+								{loc(featuredTicket.mission.title, expedition.locale)}
+							</h3>
+							<p class="mt-2 text-sm leading-relaxed text-on-surface-muted">
+								{loc(featuredTicket.mission.summary, expedition.locale)}
+							</p>
 						</div>
 
-						<h3 class="mt-3 text-2xl font-bold text-on-surface">
-							{loc(featuredTicket.mission.title, expedition.locale)}
-						</h3>
-						<p class="mt-2 text-sm leading-relaxed text-on-surface-muted">
-							{loc(featuredTicket.mission.summary, expedition.locale)}
-						</p>
-					</div>
+						<div class="mt-6">
+							<div class="grid grid-cols-3 gap-2 border-t-2 border-outline pt-4 text-xs">
+								<div>
+									<div class="pw-mono text-[10px] uppercase text-on-surface-muted">DURATION</div>
+									<div class="pw-mono mt-0.5 font-bold">
+										{featuredTicket.mission.durationMinutes} MIN
+									</div>
+								</div>
+								<div>
+									<div class="pw-mono text-[10px] uppercase text-on-surface-muted">DIFFICULTY</div>
+									<div class="pw-mono mt-0.5 font-bold uppercase">
+										{featuredTicket.mission.level}
+									</div>
+								</div>
+								<div>
+									<div class="pw-mono text-[10px] uppercase text-on-surface-muted">REWARD</div>
+									<div class="pw-mono mt-0.5 font-bold text-secondary">
+										+{featuredTicket.mission.points} PTS
+									</div>
+								</div>
+							</div>
 
-					<div class="mt-6">
-						<div class="grid grid-cols-3 gap-2 border-t-2 border-outline pt-4 text-xs">
-							<div>
-								<div class="pw-mono text-[10px] uppercase text-on-surface-muted">DURATION</div>
-								<div class="pw-mono mt-0.5 font-bold">
-									{featuredTicket.mission.durationMinutes} MIN
-								</div>
-							</div>
-							<div>
-								<div class="pw-mono text-[10px] uppercase text-on-surface-muted">DIFFICULTY</div>
-								<div class="pw-mono mt-0.5 font-bold uppercase">{featuredTicket.mission.level}</div>
-							</div>
-							<div>
-								<div class="pw-mono text-[10px] uppercase text-on-surface-muted">REWARD</div>
-								<div class="pw-mono mt-0.5 font-bold text-secondary">
-									+{featuredTicket.mission.points} PTS
-								</div>
-							</div>
+							<a
+								href="/missions/{featuredTicket.mission.id}"
+								class="pw-btn pw-btn-primary mt-5 w-full justify-between"
+							>
+								<span>LAUNCH {featuredTicket.mission.code}</span>
+								<ArrowUpRight class="h-4 w-4" aria-hidden="true" />
+							</a>
 						</div>
-
-						<a
-							href="/missions/{featuredTicket.mission.id}"
-							class="pw-btn pw-btn-primary mt-5 w-full justify-between"
-						>
-							<span>LAUNCH {featuredTicket.mission.code}</span>
-							<ArrowUpRight class="h-4 w-4" aria-hidden="true" />
-						</a>
 					</div>
 				</div>
 
@@ -515,42 +527,41 @@
 				<div class="flex flex-col gap-5 lg:col-span-7">
 					<div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 						{#each secondaryTickets as item (item.mission.id)}
-							<div
-								animate:flip={{ duration: 300 }}
-								class="pw-card flex flex-col justify-between p-5"
-							>
-								<div>
-									<div class="flex items-start justify-between gap-2">
-										<span class="pw-mono text-xs uppercase text-secondary">
-											{item.mission.code} // {loc(
-												item.mission.globalContext.cityLabel,
-												expedition.locale
-											)}
-										</span>
-										<span class="pw-display text-4xl leading-none text-on-surface">
-											{item.mission.code.slice(-3)}
-										</span>
+							<div animate:flip={{ duration: 300 }} class="pw-ticket-wrap">
+								<div class="pw-ticket-surface pw-card flex h-full flex-col justify-between p-5">
+									<div>
+										<div class="flex items-start justify-between gap-2">
+											<span class="pw-mono text-xs uppercase text-secondary">
+												{item.mission.code} // {loc(
+													item.mission.globalContext.cityLabel,
+													expedition.locale
+												)}
+											</span>
+											<span class="pw-display text-4xl leading-none text-on-surface">
+												{item.mission.code.slice(-3)}
+											</span>
+										</div>
+										<h3 class="mt-2 text-lg font-bold text-on-surface">
+											{loc(item.mission.title, expedition.locale)}
+										</h3>
+										<p class="mt-1.5 text-xs leading-relaxed text-on-surface-muted">
+											{loc(item.mission.summary, expedition.locale)}
+										</p>
 									</div>
-									<h3 class="mt-2 text-lg font-bold text-on-surface">
-										{loc(item.mission.title, expedition.locale)}
-									</h3>
-									<p class="mt-1.5 text-xs leading-relaxed text-on-surface-muted">
-										{loc(item.mission.summary, expedition.locale)}
-									</p>
-								</div>
 
-								<div
-									class="mt-4 flex items-center justify-between border-t border-outline-subtle pt-3"
-								>
-									<span class="pw-mono text-xs text-on-surface-muted">
-										{item.mission.durationMinutes} MIN · +{item.mission.points} PTS
-									</span>
-									<a
-										href="/missions/{item.mission.id}"
-										class="pw-btn pw-btn-blue min-h-[34px] px-3 py-1 text-xs"
+									<div
+										class="mt-4 flex items-center justify-between border-t border-outline-subtle pt-3"
 									>
-										OPEN <ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
-									</a>
+										<span class="pw-mono text-xs text-on-surface-muted">
+											{item.mission.durationMinutes} MIN · +{item.mission.points} PTS
+										</span>
+										<a
+											href="/missions/{item.mission.id}"
+											class="pw-btn pw-btn-blue min-h-[34px] px-3 py-1 text-xs"
+										>
+											OPEN <ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
+										</a>
+									</div>
 								</div>
 							</div>
 						{/each}
@@ -584,7 +595,7 @@
 		</section>
 
 		<!-- 04 // DIGITAL PASSPORT & 05 // CREW LEDGER (1:1 STITCH) -->
-		<section class="mx-auto max-w-[1600px] px-4 pb-14 md:px-12">
+		<section data-scroll-band class="mx-auto max-w-[1600px] px-4 pb-14 md:px-12">
 			<div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
 				<div id="passport" class="pw-card p-6 lg:col-span-7">
 					<div

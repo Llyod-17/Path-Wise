@@ -1,42 +1,32 @@
 <script lang="ts">
+	import AudioPronunciationButton from '#lib/components/ui/AudioPronunciationButton.svelte';
 	import { loc } from '#lib/i18n';
+	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import { toasts } from '#lib/stores/toast.svelte';
-	import { Bookmark, BookmarkCheck, RefreshCw, Volume2 } from 'lucide-svelte';
+	import { animateDispatchSwap } from '#lib/utils/motion';
+	import { Bookmark, BookmarkCheck, RefreshCw } from 'lucide-svelte';
 
-	let audioMessage = $state('');
-	let speaking = $state(false);
+	let cardBodyEl: HTMLElement | null = null;
 
 	let card = $derived(expedition.dailyCard);
 	let isSaved = $derived(expedition.state.savedCardIds.includes(card.id));
 
-	function speakExpression() {
-		audioMessage = '';
-		if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-			audioMessage = expedition.dict.dashboard.audioUnsupported;
-			return;
-		}
-		try {
-			window.speechSynthesis.cancel();
-			const utter = new SpeechSynthesisUtterance(card.expression.replace(/\([^)]*\)/g, '').trim());
-			utter.lang = card.speechLang;
-			utter.rate = 0.92;
-			utter.onstart = () => (speaking = true);
-			utter.onend = () => (speaking = false);
-			utter.onerror = () => (speaking = false);
-			window.speechSynthesis.speak(utter);
-		} catch {
-			audioMessage = expedition.dict.dashboard.audioUnsupported;
-		}
-	}
-
 	function handleSave() {
 		const wasSaved = isSaved;
+		audio.tap();
 		expedition.toggleSaveCard(card.id);
 		toasts.push(
 			wasSaved ? 'NOTE REMOVED FROM PASSPORT' : 'CULTURAL SOUVENIR SAVED TO PASSPORT',
 			wasSaved ? 'info' : 'gold'
 		);
+	}
+
+	function handleNextCard() {
+		audio.stopSpeech();
+		audio.tap();
+		expedition.nextDailyCard();
+		if (cardBodyEl) animateDispatchSwap(cardBodyEl);
 	}
 </script>
 
@@ -51,7 +41,7 @@
 		</span>
 	</div>
 
-	<div class="mt-4">
+	<div class="mt-4" bind:this={cardBodyEl}>
 		<p class="pw-display text-4xl leading-none text-on-surface sm:text-5xl">{card.expression}</p>
 		<p class="pw-mono mt-1.5 text-xs text-secondary">{card.pronunciation}</p>
 		<p class="mt-3 text-sm font-bold text-on-surface">
@@ -62,28 +52,29 @@
 		</p>
 	</div>
 
-	{#if audioMessage}
-		<p class="mt-2 text-xs font-bold text-error" role="status">{audioMessage}</p>
+	{#if audio.unsupportedNotice}
+		<p class="mt-2 text-xs font-bold text-error" role="status">
+			{expedition.dict.dashboard.audioUnsupported}
+		</p>
 	{/if}
 
 	<div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-outline pt-4">
 		<span class="pw-mono text-[11px] uppercase text-on-surface-muted">
 			FIELD NOTE // {loc(card.languageName, expedition.locale)}
 		</span>
-		<div class="flex flex-wrap gap-2">
-			<button
-				type="button"
-				onclick={speakExpression}
-				class="pw-btn pw-btn-dark min-h-[36px] px-3 py-1 text-xs"
-			>
-				<Volume2 class="h-3.5 w-3.5" aria-hidden="true" />
-				{speaking ? '...' : expedition.dict.dashboard.listenAudio}
-			</button>
+		<div class="flex flex-wrap items-center gap-2">
+			<AudioPronunciationButton
+				id="daily-{card.id}"
+				text={card.expression}
+				lang={card.speechLang}
+				variant="dark"
+				showSpeed={true}
+			/>
 			<button
 				type="button"
 				onclick={handleSave}
 				aria-pressed={isSaved}
-				class="pw-btn min-h-[36px] px-3 py-1 text-xs {isSaved ? 'pw-btn-lime' : 'pw-btn-secondary'}"
+				class="pw-btn min-h-[38px] px-3 py-1 text-xs {isSaved ? 'pw-btn-lime' : 'pw-btn-secondary'}"
 			>
 				{#if isSaved}
 					<BookmarkCheck class="h-3.5 w-3.5" aria-hidden="true" />
@@ -95,9 +86,9 @@
 			</button>
 			<button
 				type="button"
-				onclick={() => expedition.nextDailyCard()}
+				onclick={handleNextCard}
 				aria-label={expedition.dict.dashboard.nextCard}
-				class="pw-btn pw-btn-secondary min-h-[36px] px-2.5 py-1 text-xs"
+				class="pw-btn pw-btn-secondary min-h-[38px] px-2.5 py-1 text-xs"
 			>
 				<RefreshCw class="h-3.5 w-3.5" aria-hidden="true" />
 			</button>

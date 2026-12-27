@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import type { MissionCategory } from '#lib/types/domain';
 	import { Clock, SlidersHorizontal } from 'lucide-svelte';
@@ -30,7 +31,10 @@
 				{#each categories as cat (cat)}
 					<button
 						type="button"
-						onclick={() => expedition.toggleInterest(cat)}
+						onclick={() => {
+							audio.tap();
+							expedition.toggleInterest(cat);
+						}}
 						aria-pressed={expedition.state.profile.interests.includes(cat)}
 						class="pw-mono min-h-[38px] border-2 border-outline px-3 py-1 text-xs font-bold uppercase transition-colors {expedition.state.profile.interests.includes(
 							cat
@@ -50,7 +54,10 @@
 				{#each timeWindows as mins (mins)}
 					<button
 						type="button"
-						onclick={() => expedition.setAvailableMinutes(mins)}
+						onclick={() => {
+							audio.tap();
+							expedition.setAvailableMinutes(mins);
+						}}
 						aria-pressed={expedition.state.profile.availableMinutes === mins}
 						class="pw-mono min-h-[38px] min-w-[48px] border-2 border-outline px-2.5 py-1 text-xs font-bold uppercase transition-colors {expedition
 							.state.profile.availableMinutes === mins
