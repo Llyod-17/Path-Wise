@@ -1,9 +1,12 @@
 import type { Mission } from '#lib/types/domain';
+import { NEW_MISSIONS } from './missions-extra';
 
-export const MISSIONS: Mission[] = [
+const CORE_MISSIONS: Mission[] = [
 	{
 		id: 'build-your-first-profile',
 		code: 'MSN-001',
+		countryId: 'japan',
+		order: 1,
 		category: 'technology',
 		level: 'beginner',
 		durationMinutes: 30,
@@ -145,6 +148,8 @@ export const MISSIONS: Mission[] = [
 	{
 		id: 'digital-awareness-poster',
 		code: 'MSN-002',
+		countryId: 'south-korea',
+		order: 1,
 		category: 'technology',
 		level: 'beginner',
 		durationMinutes: 45,
@@ -254,6 +259,8 @@ export const MISSIONS: Mission[] = [
 	{
 		id: 'green-school-web',
 		code: 'MSN-003',
+		countryId: 'denmark',
+		order: 1,
 		category: 'technology',
 		level: 'intermediate',
 		durationMinutes: 60,
@@ -366,6 +373,8 @@ export const MISSIONS: Mission[] = [
 	{
 		id: 'daily-expression',
 		code: 'MSN-004',
+		countryId: 'united-kingdom',
+		order: 1,
 		category: 'language',
 		level: 'beginner',
 		durationMinutes: 15,
@@ -496,6 +505,8 @@ export const MISSIONS: Mission[] = [
 	{
 		id: 'cross-culture-introduction',
 		code: 'MSN-005',
+		countryId: 'singapore',
+		order: 1,
 		category: 'language',
 		level: 'beginner',
 		durationMinutes: 30,
@@ -604,6 +615,8 @@ export const MISSIONS: Mission[] = [
 	{
 		id: 'culture-exchange-card',
 		code: 'MSN-006',
+		countryId: 'global',
+		order: 1,
 		category: 'language',
 		level: 'intermediate',
 		durationMinutes: 45,
@@ -709,6 +722,8 @@ export const MISSIONS: Mission[] = [
 	{
 		id: 'small-green-action',
 		code: 'MSN-007',
+		countryId: 'denmark',
+		order: 2,
 		category: 'leadership',
 		level: 'beginner',
 		durationMinutes: 45,
@@ -817,6 +832,8 @@ export const MISSIONS: Mission[] = [
 	{
 		id: 'lead-a-mini-project',
 		code: 'MSN-008',
+		countryId: 'japan',
+		order: 2,
 		category: 'leadership',
 		level: 'intermediate',
 		durationMinutes: 60,
@@ -929,6 +946,8 @@ export const MISSIONS: Mission[] = [
 	{
 		id: 'community-awareness',
 		code: 'MSN-009',
+		countryId: 'global',
+		order: 2,
 		category: 'leadership',
 		level: 'intermediate',
 		durationMinutes: 60,
@@ -1032,6 +1051,8 @@ export const MISSIONS: Mission[] = [
 		}
 	}
 ];
+
+export const MISSIONS: Mission[] = [...CORE_MISSIONS, ...NEW_MISSIONS];
 
 export function getMissionById(id: string): Mission | undefined {
 	return MISSIONS.find((m) => m.id === id);

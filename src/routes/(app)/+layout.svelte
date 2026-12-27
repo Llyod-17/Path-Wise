@@ -8,6 +8,7 @@
 		BookOpen,
 		CalendarClock,
 		Compass,
+		Globe2,
 		LayoutDashboard,
 		Map,
 		Menu,
@@ -29,6 +30,7 @@
 	let navItems = $derived([
 		{ href: '/dashboard', label: expedition.dict.nav.dashboard, icon: LayoutDashboard },
 		{ href: '/explore', label: expedition.dict.nav.explore, icon: Compass },
+		{ href: '/countries', label: expedition.dict.nav.countries, icon: Globe2 },
 		{ href: '/journey', label: expedition.dict.nav.journey, icon: Map },
 		{ href: '/passport', label: expedition.dict.nav.passport, icon: BookOpen },
 		{ href: '/teams', label: expedition.dict.nav.teams, icon: Users },
@@ -82,6 +84,7 @@
 		const p = page.url.pathname;
 		if (p.startsWith('/dashboard')) return '01 // THE EXPEDITION BOARD';
 		if (p.startsWith('/explore')) return '02 // THE MISSION ARCHIVE';
+		if (p.startsWith('/countries')) return 'COUNTRY EXPEDITIONS // SEQUENTIAL ROUTE';
 		if (p.startsWith('/missions')) return 'MISSION BRIEFING // FIELD EXECUTION';
 		if (p.startsWith('/journey')) return '03 // THE LIVING ATLAS';
 		if (p.startsWith('/passport')) return '04 // THE FIELD ARCHIVE';

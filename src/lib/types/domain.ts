@@ -1,5 +1,38 @@
 export type Locale = 'id' | 'en';
 
+export type CountryId =
+	'japan' | 'south-korea' | 'denmark' | 'united-kingdom' | 'singapore' | 'global';
+
+export type CityId =
+	| 'tokyo'
+	| 'osaka'
+	| 'seoul'
+	| 'busan'
+	| 'copenhagen'
+	| 'aarhus'
+	| 'london'
+	| 'manchester'
+	| 'singapore'
+	| 'global';
+
+export interface Country {
+	id: CountryId;
+	code: string;
+	label: LocalizedText;
+	summary: LocalizedText;
+	order: number;
+}
+
+export interface City {
+	id: CityId;
+	countryId: CountryId;
+	label: LocalizedText;
+	coordinates: string;
+	mapX: number;
+	mapY: number;
+	order: number;
+}
+
 export type MissionCategory = 'technology' | 'language' | 'leadership';
 
 export type MissionLevel = 'beginner' | 'intermediate' | 'advanced';
@@ -47,7 +80,7 @@ export type MiniQuest =
 	  };
 
 export interface GlobalContext {
-	cityId: 'tokyo' | 'seoul' | 'copenhagen' | 'london' | 'singapore' | 'global';
+	cityId: CityId;
 	cityLabel: LocalizedText;
 	countryLabel: LocalizedText;
 	coordinates: string;
@@ -60,6 +93,8 @@ export interface GlobalContext {
 export interface Mission {
 	id: string;
 	code: string;
+	countryId: CountryId;
+	order: number;
 	category: MissionCategory;
 	level: MissionLevel;
 	durationMinutes: number;

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import WorldExpeditionMap from '#lib/components/domain/WorldExpeditionMap.svelte';
-	import { MISSIONS } from '#lib/data/missions';
+	import { CITIES, COUNTRIES } from '#lib/data/geography';
 	import { loc } from '#lib/i18n';
 	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
@@ -14,10 +14,32 @@
 	let progressEl: HTMLElement | null = null;
 	let selectedCityId = $state<GlobalContext['cityId']>('tokyo');
 
-	let cityMissions = $derived(MISSIONS.filter((m) => m.globalContext.cityId === selectedCityId));
-	let activeMission = $derived(cityMissions[0] ?? MISSIONS[0]);
-	let nextLocked = $derived(
-		MISSIONS.find((m) => !expedition.state.completions[m.id]) ?? MISSIONS[0]
+	let orderedMissions = $derived(
+		[...COUNTRIES]
+			.sort((a, b) => a.order - b.order)
+			.flatMap((country) => expedition.getCountryMissionChain(country.id))
+	);
+	let cityMissions = $derived(expedition.getCityMissions(selectedCityId));
+	let activeMission = $derived(
+		cityMissions.find(
+			(m) => !expedition.state.completions[m.id] && expedition.isMissionUnlocked(m.id)
+		) ??
+			cityMissions[0] ??
+			orderedMissions[0]
+	);
+	let nextTarget = $derived(
+		orderedMissions.find(
+			(m) => !expedition.state.completions[m.id] && expedition.isMissionUnlocked(m.id)
+		) ??
+			orderedMissions.find((m) => !expedition.state.completions[m.id]) ??
+			orderedMissions[0]
+	);
+	let activeMissionStatus = $derived(
+		expedition.state.completions[activeMission.id]
+			? 'CLEARED'
+			: expedition.isMissionUnlocked(activeMission.id)
+				? 'ACTIVE'
+				: 'LOCKED'
 	);
 
 	function handleSelectCity(id: GlobalContext['cityId']) {
@@ -98,7 +120,9 @@
 			<div class="border-l-2 border-outline pl-4">
 				<span class="pw-mono text-[11px] uppercase text-on-surface-muted">CHECKPOINTS</span>
 				<div class="pw-display text-7xl leading-none text-secondary">
-					{String(expedition.completedCount).padStart(2, '0')}/09
+					{String(expedition.completedCount).padStart(2, '0')}/{String(
+						expedition.totalMissionsCount
+					).padStart(2, '0')}
 				</div>
 			</div>
 		</div>
@@ -119,8 +143,12 @@
 					class="pw-mono flex items-center justify-between border-b-2 border-outline bg-surface-dark px-5 py-2.5 text-xs font-bold uppercase text-on-surface-dark"
 				>
 					<span>DOSSIER // {activeMission.code}</span>
-					<span class="bg-accent px-2 py-0.5 text-on-accent">
-						{expedition.state.completions[activeMission.id] ? 'CLEARED' : 'ACTIVE'}
+					<span
+						class="px-2 py-0.5 {activeMissionStatus === 'LOCKED'
+							? 'border border-outline-subtle/40 bg-surface-dark text-outline-subtle'
+							: 'bg-accent text-on-accent'}"
+					>
+						{activeMissionStatus}
 					</span>
 				</div>
 
@@ -169,9 +197,16 @@
 								<a
 									href="/missions/{m.id}"
 									onclick={() => audio.tap()}
-									class="flex items-center justify-between border-2 border-outline bg-surface px-2.5 py-2 text-xs font-bold text-on-surface hover:bg-accent"
+									class="flex items-center justify-between gap-2 border-2 border-outline bg-surface px-2.5 py-2 text-xs font-bold text-on-surface hover:bg-accent"
 								>
-									<span class="truncate">{m.code}: {loc(m.title, expedition.locale)}</span>
+									<span class="flex min-w-0 items-center gap-1.5">
+										{#if expedition.state.completions[m.id]}
+											<Check class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+										{:else if !expedition.isMissionUnlocked(m.id)}
+											<Lock class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+										{/if}
+										<span class="truncate">{m.code}: {loc(m.title, expedition.locale)}</span>
+									</span>
 									<ArrowUpRight class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 								</a>
 							{/each}
@@ -199,18 +234,20 @@
 		<div class="pw-card p-6 lg:col-span-8">
 			<div class="flex items-end justify-between border-b-2 border-outline pb-3">
 				<h2 class="pw-display text-4xl text-on-surface">ROUTE CHECKPOINT LOG</h2>
-				<span class="pw-mono text-xs uppercase text-secondary">09 SEQUENTIAL STOPS</span>
+				<span class="pw-mono text-xs uppercase text-secondary">
+					{String(expedition.totalMissionsCount).padStart(2, '0')} SEQUENTIAL STOPS
+				</span>
 			</div>
 
 			<div class="relative mt-5 ml-3 space-y-3 border-l-2 border-dashed border-outline pl-6">
-				{#each MISSIONS as m, idx (m.id)}
+				{#each orderedMissions as m, idx (m.id)}
 					<a
 						href="/missions/{m.id}"
 						onclick={() => audio.tap()}
 						class="relative flex items-center justify-between gap-3 border-2 border-outline p-3.5 text-on-surface no-underline transition-transform duration-150 hover:translate-x-1 {expedition
 							.state.completions[m.id]
 							? 'bg-surface-muted'
-							: m.id === nextLocked.id
+							: m.id === nextTarget.id && expedition.isMissionUnlocked(m.id)
 								? 'bg-accent text-on-accent shadow-[3px_3px_0px_#191919]'
 								: 'bg-surface-card hover:bg-surface'}"
 					>
@@ -220,20 +257,21 @@
 							class="absolute top-1/2 -left-[33px] inline-flex h-4 w-4 -translate-y-1/2 items-center justify-center border-2 border-outline {expedition
 								.state.completions[m.id]
 								? 'bg-accent'
-								: m.id === nextLocked.id
+								: m.id === nextTarget.id && expedition.isMissionUnlocked(m.id)
 									? 'bg-primary'
 									: 'bg-surface-card'}"
 						>
 							{#if expedition.state.completions[m.id]}
 								<Check class="h-2.5 w-2.5 text-on-accent" />
-							{:else if m.id !== nextLocked.id}
+							{:else if !expedition.isMissionUnlocked(m.id)}
 								<Lock class="h-2 w-2 text-on-surface-muted" />
 							{/if}
 						</span>
 
 						<div>
 							<div class="pw-mono text-[11px] font-bold uppercase opacity-75">
-								0{idx + 1} // {m.code} · {loc(m.globalContext.cityLabel, expedition.locale)}
+								{String(idx + 1).padStart(2, '0')} // {m.code} ·
+								{loc(m.globalContext.cityLabel, expedition.locale)}
 							</div>
 							<div class="text-sm font-bold">{loc(m.title, expedition.locale)}</div>
 						</div>
@@ -242,15 +280,17 @@
 							class="pw-mono shrink-0 border border-outline px-2 py-0.5 text-[10px] font-bold uppercase {expedition
 								.state.completions[m.id]
 								? 'bg-surface-dark text-accent'
-								: m.id === nextLocked.id
+								: m.id === nextTarget.id && expedition.isMissionUnlocked(m.id)
 									? 'bg-surface-dark text-on-surface-dark'
 									: 'bg-surface text-on-surface-muted'}"
 						>
 							{expedition.state.completions[m.id]
 								? 'CLEARED'
-								: m.id === nextLocked.id
-									? 'NEXT TARGET'
-									: 'LOCKED'}
+								: !expedition.isMissionUnlocked(m.id)
+									? 'LOCKED'
+									: m.id === nextTarget.id
+										? 'NEXT TARGET'
+										: 'OPEN'}
 						</span>
 					</a>
 				{/each}
@@ -263,23 +303,23 @@
 			<div>
 				<span data-sticker class="pw-sticker bg-accent text-on-accent">NEXT FRONTIER</span>
 				<h2 class="pw-display mt-4 text-6xl leading-none text-primary">
-					{loc(nextLocked.globalContext.cityLabel, expedition.locale).toUpperCase()}
+					{loc(nextTarget.globalContext.cityLabel, expedition.locale).toUpperCase()}
 				</h2>
 				<p class="pw-mono mt-1 text-xs text-outline-subtle">
-					{nextLocked.globalContext.coordinates}
+					{nextTarget.globalContext.coordinates}
 				</p>
 				<p class="mt-4 text-xs leading-relaxed text-on-surface-dark">
-					Complete <strong>{loc(nextLocked.title, expedition.locale)}</strong> to earn +{nextLocked.points}
-					PTS and stamp <strong>{nextLocked.stampCode}</strong> into your Field Archive.
+					Complete <strong>{loc(nextTarget.title, expedition.locale)}</strong> to earn +{nextTarget.points}
+					PTS and stamp <strong>{nextTarget.stampCode}</strong> into your Field Archive.
 				</p>
 			</div>
 
 			<div class="mt-6 border-t border-outline-subtle/30 pt-4">
 				<span class="pw-mono block text-[11px] font-bold uppercase text-accent">
-					UNLOCKS: {nextLocked.stampTitle}
+					UNLOCKS: {nextTarget.stampTitle}
 				</span>
 				<a
-					href="/missions/{nextLocked.id}"
+					href="/missions/{nextTarget.id}"
 					onclick={() => audio.tap()}
 					class="pw-btn pw-btn-primary mt-3 w-full text-xs"
 				>
@@ -308,7 +348,9 @@
 		</div>
 		<div class="p-4">
 			<div class="pw-mono text-[10px] uppercase text-on-surface-muted">NODES</div>
-			<div class="pw-display mt-1 text-5xl text-on-surface">06</div>
+			<div class="pw-display mt-1 text-5xl text-on-surface">
+				{String(CITIES.length).padStart(2, '0')}
+			</div>
 		</div>
 		<div class="p-4">
 			<div class="pw-mono text-[10px] uppercase text-on-surface-muted">PROGRESS</div>

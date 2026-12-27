@@ -4,6 +4,7 @@
 	import PassportStamp from '#lib/components/domain/PassportStamp.svelte';
 	import LanguageToggle from '#lib/components/layout/LanguageToggle.svelte';
 	import SoundToggle from '#lib/components/layout/SoundToggle.svelte';
+	import { CITIES } from '#lib/data/geography';
 	import { MISSIONS } from '#lib/data/missions';
 	import { loc } from '#lib/i18n';
 	import { rankMissions } from '#lib/scoring/adaptive-journey';
@@ -132,7 +133,7 @@
 			<div class="flex items-center gap-3">
 				<span>EXPLORER: {expedition.state.profile.displayName || 'GUEST'}</span>
 				<span class="bg-accent px-1.5 py-0.5 font-bold text-on-accent">
-					{expedition.totalPoints} PTS · {expedition.completedCount}/9 STAMPS
+					{expedition.totalPoints} PTS · {expedition.completedCount}/{expedition.totalMissionsCount} STAMPS
 				</span>
 			</div>
 		</div>
@@ -257,7 +258,7 @@
 									{expedition.overallProgressPct}% ROUTE
 								</p>
 								<p class="pw-mono mt-1 text-xs font-bold text-secondary">
-									9 MVP MISSIONS · 6 GLOBAL NODES
+									{expedition.totalMissionsCount} MISSIONS · {CITIES.length} CITY NODES
 								</p>
 							</div>
 						</div>
@@ -269,7 +270,7 @@
 									ADAPTIVE FILTER // SELECT AVAILABLE WINDOW
 								</span>
 								<span class="pw-mono text-xs font-bold uppercase text-secondary">
-									{previewMissions.length} OF 9 MATCHED
+									{previewMissions.length} OF {expedition.totalMissionsCount} MATCHED
 								</span>
 							</div>
 							<div class="mt-3 flex flex-wrap gap-2">
@@ -332,7 +333,7 @@
 										data-sticker
 										class="pw-sticker pw-sticker-right absolute top-3 right-3 bg-surface-dark text-accent"
 									>
-										6 GLOBAL NODES
+										{CITIES.length} CITY NODES
 									</span>
 								</div>
 							</div>

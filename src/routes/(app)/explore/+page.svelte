@@ -1,11 +1,12 @@
 <script lang="ts">
 	import MissionTicket from '#lib/components/domain/MissionTicket.svelte';
+	import { CITIES } from '#lib/data/geography';
 	import { loc } from '#lib/i18n';
 	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import type { MissionCategory, MissionLevel } from '#lib/types/domain';
 	import { animateShowcaseHero } from '#lib/utils/motion';
-	import { ArrowUpRight, Check, LayoutGrid, List, Search } from 'lucide-svelte';
+	import { ArrowUpRight, Check, LayoutGrid, List, Lock, Search } from 'lucide-svelte';
 	import { onMount } from 'svelte';
 	import { flip } from 'svelte/animate';
 
@@ -135,7 +136,7 @@
 					THE MISSION ARCHIVE // 02
 				</span>
 				<span class="pw-mono text-xs font-bold uppercase text-secondary">
-					3 TRACKS · 6 GLOBAL CONTEXTS
+					3 TRACKS · {CITIES.length} CITIES · {expedition.totalMissionsCount} MISSIONS
 				</span>
 			</div>
 
@@ -176,7 +177,7 @@
 			<div>
 				<span class="pw-mono text-[11px] uppercase text-on-surface-muted">INDEXED</span>
 				<div class="pw-display text-7xl leading-none text-on-surface">
-					0{expedition.totalMissionsCount}
+					{String(expedition.totalMissionsCount).padStart(2, '0')}
 				</div>
 				<span class="pw-mono text-xs font-bold uppercase text-secondary">
 					{expedition.completedCount} CLEARED
@@ -410,7 +411,9 @@
 							animate:flip={{ duration: 280 }}
 							class="grid grid-cols-1 items-center gap-4 px-5 py-4 transition-colors hover:bg-surface lg:grid-cols-12 {item.completed
 								? 'bg-surface-muted/70'
-								: 'bg-surface-card'}"
+								: expedition.isMissionUnlocked(item.mission.id)
+									? 'bg-surface-card'
+									: 'bg-surface-card/60'}"
 						>
 							<div class="flex items-center justify-between lg:col-span-1 lg:block">
 								<span class="pw-display text-5xl leading-none text-on-surface">
@@ -459,6 +462,11 @@
 								</span>
 								{#if item.completed}
 									<span class="font-bold text-on-surface">STAMP: {item.mission.stampCode}</span>
+								{:else if !expedition.isMissionUnlocked(item.mission.id)}
+									<span class="inline-flex items-center gap-1 font-bold text-on-surface-muted">
+										<Lock class="h-3 w-3" aria-hidden="true" />
+										LOCKED · PREVIEW
+									</span>
 								{:else}
 									<span class="font-bold text-secondary">{item.score.total}% ADAPTIVE FIT</span>
 								{/if}
@@ -470,10 +478,22 @@
 									onclick={() => audio.tap()}
 									class="pw-btn w-full min-h-[40px] px-3 py-1 text-xs lg:w-auto {item.completed
 										? 'pw-btn-secondary'
-										: 'pw-btn-primary'}"
+										: expedition.isMissionUnlocked(item.mission.id)
+											? 'pw-btn-primary'
+											: 'bg-surface-dark text-on-surface-dark hover:bg-accent hover:text-on-accent'}"
 								>
-									<span>{item.completed ? 'REVIEW' : 'OPEN MISSION'}</span>
-									<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
+									<span>
+										{item.completed
+											? 'REVIEW'
+											: expedition.isMissionUnlocked(item.mission.id)
+												? 'OPEN MISSION'
+												: 'PREVIEW'}
+									</span>
+									{#if !item.completed && !expedition.isMissionUnlocked(item.mission.id)}
+										<Lock class="h-3.5 w-3.5" aria-hidden="true" />
+									{:else}
+										<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
+									{/if}
 								</a>
 							</div>
 						</div>

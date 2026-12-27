@@ -12,9 +12,10 @@
 		quest: MiniQuest;
 		passed: boolean;
 		onPass: () => void;
+		disabled?: boolean;
 	}
 
-	let { quest, passed, onPass }: Props = $props();
+	let { quest, passed, onPass, disabled = false }: Props = $props();
 
 	let quizAnswers = $state<Record<number, number>>({});
 	let quizSubmitted = $state(false);
@@ -36,7 +37,7 @@
 	}
 
 	function submitQuiz() {
-		if (quest.kind !== 'quiz') return;
+		if (disabled || quest.kind !== 'quiz') return;
 		quizSubmitted = true;
 		const allAnswered = quest.questions.every((_, i) => quizAnswers[i] !== undefined);
 		if (!allAnswered) {
@@ -58,7 +59,7 @@
 	}
 
 	function guessMyth(idx: number, userThinksMyth: boolean) {
-		if (quest.kind !== 'myth-reality') return;
+		if (disabled || quest.kind !== 'myth-reality') return;
 		audio.tap();
 		mythGuesses = { ...mythGuesses, [idx]: userThinksMyth };
 		if (quest.items.every((_, i) => mythGuesses[i] !== undefined)) {
@@ -67,7 +68,7 @@
 	}
 
 	function flipCard(idx: number) {
-		if (quest.kind !== 'flashcards') return;
+		if (disabled || quest.kind !== 'flashcards') return;
 		audio.flip();
 		flippedIds = { ...flippedIds, [idx]: !flippedIds[idx] };
 		if (Object.keys(flippedIds).length >= quest.cards.length) {
@@ -77,7 +78,11 @@
 </script>
 
 <!-- 1:1 STITCH DARK QUEST RUNNER (pathwise_quest_learning_experience / 01-06) -->
-<section class="border-2 border-outline bg-surface-dark p-6 text-on-surface-dark">
+<section
+	class="border-2 border-outline bg-surface-dark p-6 text-on-surface-dark {disabled
+		? 'opacity-75 saturate-50'
+		: ''}"
+>
 	<div
 		class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-subtle/30 pb-4"
 	>
@@ -112,7 +117,9 @@
 						{#each q.options as opt, optIdx (optIdx)}
 							<button
 								type="button"
+								{disabled}
 								onclick={() => {
+									if (disabled) return;
 									audio.tap();
 									quizAnswers = { ...quizAnswers, [qIdx]: optIdx };
 								}}
@@ -144,7 +151,12 @@
 			{/each}
 
 			<div class="flex flex-wrap items-center justify-between gap-3">
-				<button type="button" onclick={submitQuiz} class="pw-btn pw-btn-lime text-xs">
+				<button
+					type="button"
+					{disabled}
+					onclick={submitQuiz}
+					class="pw-btn pw-btn-lime text-xs disabled:cursor-not-allowed disabled:opacity-50"
+				>
 					{expedition.locale === 'id' ? 'PERIKSA JAWABAN →' : 'VERIFY ANSWERS →'}
 				</button>
 				{#if quizFeedback}
@@ -168,9 +180,12 @@
 					<div class="mt-3 flex flex-wrap gap-2">
 						<button
 							type="button"
+							{disabled}
 							onclick={() => guessMyth(idx, true)}
 							aria-pressed={mythGuesses[idx] === true}
-							class="pw-btn min-h-[38px] px-4 text-xs {mythGuesses[idx] === true
+							class="pw-btn min-h-[38px] px-4 text-xs disabled:cursor-not-allowed disabled:opacity-50 {mythGuesses[
+								idx
+							] === true
 								? 'bg-primary text-on-primary'
 								: 'border-outline-subtle/50 bg-surface-dark text-on-surface-dark hover:border-primary'}"
 						>
@@ -178,9 +193,12 @@
 						</button>
 						<button
 							type="button"
+							{disabled}
 							onclick={() => guessMyth(idx, false)}
 							aria-pressed={mythGuesses[idx] === false}
-							class="pw-btn min-h-[38px] px-4 text-xs {mythGuesses[idx] === false
+							class="pw-btn min-h-[38px] px-4 text-xs disabled:cursor-not-allowed disabled:opacity-50 {mythGuesses[
+								idx
+							] === false
 								? 'bg-accent text-on-accent'
 								: 'border-outline-subtle/50 bg-surface-dark text-on-surface-dark hover:border-accent'}"
 						>
@@ -227,7 +245,12 @@
 							<div
 								class="pw-flip-face absolute inset-0 flex flex-col justify-between border-2 border-outline-subtle/50 bg-surface-dark p-4"
 							>
-								<button type="button" onclick={() => flipCard(idx)} class="text-left">
+								<button
+									type="button"
+									{disabled}
+									onclick={() => flipCard(idx)}
+									class="text-left disabled:cursor-not-allowed"
+								>
 									<span class="pw-mono text-[10px] uppercase text-accent">CARD 0{idx + 1}</span>
 									<span class="mt-1 block text-sm font-bold text-on-surface-dark">
 										{loc(card.front, expedition.locale)}
@@ -242,8 +265,9 @@
 								<div class="flex flex-wrap items-center justify-between gap-2">
 									<button
 										type="button"
+										{disabled}
 										onclick={() => flipCard(idx)}
-										class="pw-mono inline-flex items-center gap-1 text-[11px] uppercase text-accent underline"
+										class="pw-mono inline-flex items-center gap-1 text-[11px] uppercase text-accent underline disabled:cursor-not-allowed disabled:opacity-50"
 									>
 										<RotateCw class="h-3 w-3" aria-hidden="true" />
 										FLIP CARD
@@ -271,8 +295,9 @@
 								<div class="flex flex-wrap items-center justify-between gap-2">
 									<button
 										type="button"
+										{disabled}
 										onclick={() => flipCard(idx)}
-										class="pw-mono inline-flex items-center gap-1 text-[11px] font-bold uppercase text-on-accent underline"
+										class="pw-mono inline-flex items-center gap-1 text-[11px] font-bold uppercase text-on-accent underline disabled:cursor-not-allowed disabled:opacity-50"
 									>
 										<RotateCw class="h-3 w-3" aria-hidden="true" />
 										FRONT

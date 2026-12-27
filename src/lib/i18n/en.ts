@@ -14,6 +14,7 @@ export const enDict: DeepString<Dict> = {
 		dashboard: 'Dashboard',
 		explore: 'Explore',
 		journey: 'Journey',
+		countries: 'Countries',
 		passport: 'Passport',
 		teams: 'Teams',
 		settings: 'Settings',
@@ -54,7 +55,7 @@ export const enDict: DeepString<Dict> = {
 		whyAdaptiveTitle: 'Transparent Adaptive Recommendations',
 		whyAdaptiveDesc:
 			'Every mission is ranked by 4 explicit factors: 35% Interest, 25% Time Match, 25% Progress Level, and 15% Community Relevance. Zero black box.',
-		threeTracksTitle: 'Three Core Tracks, Nine Real Missions',
+		threeTracksTitle: 'Three Core Tracks, 22 Real Missions',
 		threeTracksDesc:
 			'Built for high school students aged 15 to 18 with global cultural inspiration and full Indonesian/English bilingual support.',
 		passportTitle: 'Digital Passport & Contribution Stamps',
@@ -94,7 +95,7 @@ export const enDict: DeepString<Dict> = {
 		factorTime: 'Time (25%)',
 		factorProgress: 'Progress (25%)',
 		factorCommunity: 'Community (15%)',
-		allDoneTitle: 'All 9 MVP Missions Completed!',
+		allDoneTitle: 'All Expedition Missions Completed!',
 		allDoneDesc:
 			'Every expedition passport stamp has been claimed. Review your record in Passport or reset the demo in Settings.',
 		dailyCardTitle: 'Daily Language & Culture Card',
@@ -109,12 +110,12 @@ export const enDict: DeepString<Dict> = {
 			'Not in a team yet. Join a YEN crew so your mission points contribute to the team ranking.',
 		joinTeamCta: 'Browse or Join a Team',
 		viewPassport: 'Open Passport',
-		viewAllMissions: 'Browse All 9 Missions'
+		viewAllMissions: 'Browse All Missions'
 	},
 	explore: {
 		title: 'Mission Archive',
 		subtitle:
-			'Browse all 9 Technology, Language, and Leadership missions. Default sorting uses your live Adaptive Journey score.',
+			'Browse all 22 Technology, Language, and Leadership missions across 10 cities. Default sorting uses your live Adaptive Journey score.',
 		searchPlaceholder: 'Search mission title, inspiration city, or code (e.g. MSN-001)...',
 		levelFilter: 'Difficulty',
 		durationFilter: 'Max Duration',
@@ -128,6 +129,27 @@ export const enDict: DeepString<Dict> = {
 		emptyTitle: 'No missions match these filters',
 		emptyDesc:
 			'Try adjusting your search query or reset category, difficulty, and duration filters.'
+	},
+	countries: {
+		title: 'Country Expeditions',
+		subtitle:
+			'Each country has multiple cities unlocked in sequence. Clear every mission in one city to unlock the next city.',
+		countryProgress: 'Country Progress',
+		citiesLabel: 'cities',
+		missionsLabel: 'missions',
+		cityClear: 'Cleared',
+		cityActive: 'In Progress',
+		cityLocked: 'Locked',
+		cityLockedHint: 'Clear every mission in the previous city to unlock this city.',
+		missionLockedHint: 'Complete the previous mission to unlock this one.',
+		openCountry: 'Open Expedition',
+		backToCountries: 'All Countries',
+		lockedTitle: 'Mission Still Locked',
+		lockedDesc: 'This mission unlocks after you complete this prerequisite mission:',
+		goToPrerequisite: 'Open Prerequisite Mission',
+		previewBadge: 'PREVIEW MODE',
+		nextCity: 'Next City',
+		allCitiesCleared: 'Every city in this country is cleared!'
 	},
 	missionDetail: {
 		backToExplore: 'Back to Mission Archive',
@@ -160,7 +182,21 @@ export const enDict: DeepString<Dict> = {
 		ceremonyDesc:
 			'Your points and contribution entry have been added to your Digital Passport and team score.',
 		goToPassport: 'View in Passport',
-		nextMission: 'Find Next Mission'
+		nextMission: 'Find Next Mission',
+		outlineTitle: 'Expedition Outline',
+		sequentialLearning: 'Sequential Learning',
+		missionOverview: 'Mission Overview',
+		step1Title: 'Briefing & Goals',
+		step2Title: 'Execution Steps',
+		step3Title: 'Cultural Context',
+		step4Title: 'Mini Quest',
+		step5Title: 'Focus & Reflection',
+		step6Title: 'Verification & Stamp',
+		stepLockedHint: 'Complete the previous stage to unlock this one.',
+		previewNotice: 'Preview mode: all interactive buttons are disabled until this mission unlocks.',
+		prerequisiteLabel: 'Prerequisite',
+		claimLocked: 'Mission Locked',
+		nextStep: 'Next'
 	},
 	journey: {
 		title: 'Global Journey Map',

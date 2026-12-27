@@ -1,6 +1,7 @@
 <script lang="ts">
 	import AdaptiveControlBar from '#lib/components/domain/AdaptiveControlBar.svelte';
 	import DailyLanguageCard from '#lib/components/domain/DailyLanguageCard.svelte';
+	import { COUNTRIES, getCitiesByCountry } from '#lib/data/geography';
 	import { MISSIONS } from '#lib/data/missions';
 	import { loc } from '#lib/i18n';
 	import { audio } from '#lib/stores/audio.svelte';
@@ -57,43 +58,24 @@
 		if (stampsEl) animateCounter(stampsEl, count, { pad: 2, duration: 0.65 });
 	});
 
-	const checkpoints = [
-		{
-			idx: '01',
-			city: 'Tokyo, JP',
-			coords: '35.6762° N, 139.6503° E',
-			id: 'build-your-first-profile',
-			skill: 'Semantic Web Profile'
-		},
-		{
-			idx: '02',
-			city: 'London, UK',
-			coords: '51.5072° N, 0.1276° W',
-			id: 'daily-expression',
-			skill: 'Daily Expressions'
-		},
-		{
-			idx: '03',
-			city: 'Seoul, KR',
-			coords: '37.5665° N, 126.9780° E',
-			id: 'digital-awareness-poster',
-			skill: 'Digital Awareness'
-		},
-		{
-			idx: '04',
-			city: 'Singapore, SG',
-			coords: '1.3521° N, 103.8198° E',
-			id: 'cross-culture-introduction',
-			skill: 'Cross-Culture Intro'
-		},
-		{
-			idx: '05',
-			city: 'Copenhagen, DK',
-			coords: '55.6761° N, 12.5683° E',
-			id: 'green-school-web',
-			skill: 'Green School Web'
-		}
-	];
+	let checkpoints = $derived(
+		[...COUNTRIES]
+			.sort((a, b) => a.order - b.order)
+			.map((country, idx) => {
+				const city = getCitiesByCountry(country.id)[0];
+				const mission = city ? expedition.getCityMissions(city.id)[0] : undefined;
+				if (!city || !mission) return null;
+				return {
+					idx: String(idx + 1).padStart(2, '0'),
+					city: `${loc(city.label, expedition.locale)}, ${country.code}`,
+					coords: city.coordinates,
+					id: mission.id,
+					skill: loc(mission.title, expedition.locale),
+					unlocked: expedition.isMissionUnlocked(mission.id)
+				};
+			})
+			.filter((item): item is NonNullable<typeof item> => item !== null)
+	);
 </script>
 
 <svelte:head>
@@ -251,7 +233,11 @@
 						<div
 							class="pw-mono absolute right-3 bottom-3 left-3 flex items-center justify-between border border-outline bg-surface-dark px-3 py-1.5 text-[11px] uppercase text-on-surface-dark"
 						>
-							<span>CHECKPOINT {String(expedition.completedCount).padStart(2, '0')} OF 09</span>
+							<span>
+								CHECKPOINT {String(expedition.completedCount).padStart(2, '0')} OF {String(
+									expedition.totalMissionsCount
+								).padStart(2, '0')}
+							</span>
 							<a href="/journey" class="font-bold text-accent underline">INTERACTIVE MAP →</a>
 						</div>
 					</div>
@@ -495,7 +481,7 @@
 			</span>
 		</div>
 
-		<div class="relative z-10 mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+		<div class="relative z-10 mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
 			{#each checkpoints as cp (cp.idx)}
 				<a
 					href="/missions/{cp.id}"
@@ -505,23 +491,29 @@
 						? 'border-outline bg-primary text-on-primary shadow-[4px_4px_0px_#D8F36A]'
 						: expedition.state.completions[cp.id]
 							? 'border-accent bg-surface-dark text-on-surface-dark hover:bg-accent hover:text-on-accent'
-							: 'border-outline-subtle/40 bg-surface-dark text-outline-subtle hover:border-accent'}"
+							: cp.unlocked
+								? 'border-outline-subtle/40 bg-surface-dark text-on-surface-dark hover:border-accent'
+								: 'border-outline-subtle/25 bg-surface-dark text-outline-subtle/60 hover:border-accent'}"
 				>
-					<div class="pw-mono flex items-center justify-between text-[11px] uppercase">
+					<div class="pw-mono flex items-center justify-between gap-2 text-[11px] uppercase">
 						<span>
 							{cp.idx} // {expedition.state.completions[cp.id]
 								? 'CLEARED'
 								: todayMission.mission.id === cp.id
 									? 'CURRENT'
-									: 'OPEN'}
+									: cp.unlocked
+										? 'OPEN'
+										: 'LOCKED'}
 						</span>
 						{#if expedition.state.completions[cp.id]}
 							<span class="h-2.5 w-2.5 rounded-full bg-accent"></span>
 						{:else if todayMission.mission.id === cp.id}
 							<span class="h-2.5 w-2.5 rounded-full border-2 border-on-primary bg-surface-card"
 							></span>
-						{:else}
+						{:else if !cp.unlocked}
 							<Lock class="h-3.5 w-3.5" aria-hidden="true" />
+						{:else}
+							<span class="h-2.5 w-2.5 rounded-full border border-current"></span>
 						{/if}
 					</div>
 					<div class="mt-4">
@@ -538,7 +530,7 @@
 		>
 			<span>
 				<strong class="text-accent">Milestone:</strong>
-				Complete remaining missions to unlock all 9 digital passport stamps.
+				Complete remaining missions to unlock all {MISSIONS.length} digital passport stamps.
 			</span>
 			<span class="pw-mono bg-accent px-2.5 py-1 font-bold uppercase text-on-accent">
 				{MISSIONS.length - expedition.completedCount} MISSIONS REMAINING

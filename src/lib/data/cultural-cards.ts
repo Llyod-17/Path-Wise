@@ -132,6 +132,94 @@ export const CULTURAL_CARDS: CulturalCard[] = [
 			en: 'Shared values like Ubuntu (Southern Africa) and Gotong Royong (Indonesia) show that community care is a universal language.'
 		},
 		relatedMissionId: 'community-awareness'
+	},
+	{
+		id: 'card-osaka-omotenashi',
+		city: { id: 'Osaka', en: 'Osaka' },
+		country: { id: 'Jepang', en: 'Japan' },
+		languageName: { id: 'Bahasa Jepang', en: 'Japanese' },
+		speechLang: 'ja-JP',
+		expression: 'Omotenashi (おもてなし)',
+		pronunciation: '/o-mo-te-na-shi/',
+		meaning: {
+			id: 'Melayani tamu dengan tulus, hangat, dan penuh perhatian tanpa mengharap imbalan.',
+			en: 'Serving guests sincerely, warmly, and attentively without expecting reward.'
+		},
+		usageExample: {
+			id: 'Menyambut tamu sekolah dengan Omotenashi berarti memastikan mereka merasa nyaman sejak langkah pertama.',
+			en: 'Welcoming school guests with Omotenashi means making them comfortable from the first step.'
+		},
+		culturalFact: {
+			id: 'Di Osaka, semangat Omotenashi terlihat dari pedagang pasar yang ramah dan warga yang sigap membantu orang asing menemukan jalan.',
+			en: 'In Osaka, Omotenashi shows in friendly market vendors and locals quick to help visitors find their way.'
+		},
+		relatedMissionId: 'osaka-omotenashi-service'
+	},
+	{
+		id: 'card-busan-uri',
+		city: { id: 'Busan', en: 'Busan' },
+		country: { id: 'Korea Selatan', en: 'South Korea' },
+		languageName: { id: 'Bahasa Korea', en: 'Korean' },
+		speechLang: 'ko-KR',
+		expression: 'Uri (우리)',
+		pronunciation: '/u-ri/',
+		meaning: {
+			id: 'Kita atau kami yang menunjukkan rasa kebersamaan dan kepemilikan bersama.',
+			en: 'We or our, expressing togetherness and shared belonging.'
+		},
+		usageExample: {
+			id: 'Menyebut “sekolah kita” dengan semangat Uri mengajak semua siswa merasa memiliki komunitas yang sama.',
+			en: 'Calling it “our school” with the spirit of Uri invites every student to share the same community.'
+		},
+		culturalFact: {
+			id: 'Di kota pesisir seperti Busan, semangat Uri terlihat dari warga yang bergotong royong menjaga pasar ikan dan lingkungan pelabuhan.',
+			en: 'In coastal cities like Busan, Uri appears in neighbors working together to care for fish markets and the harbor.'
+		},
+		relatedMissionId: 'busan-harbor-data-story'
+	},
+	{
+		id: 'card-aarhus-hygge',
+		city: { id: 'Aarhus', en: 'Aarhus' },
+		country: { id: 'Denmark', en: 'Denmark' },
+		languageName: { id: 'Bahasa Denmark', en: 'Danish' },
+		speechLang: 'da-DK',
+		expression: 'Hygge',
+		pronunciation: '/hoo-gah/',
+		meaning: {
+			id: 'Suasana hangat, nyaman, dan setara saat berkumpul bersama.',
+			en: 'A warm, cozy, and equal atmosphere when gathering together.'
+		},
+		usageExample: {
+			id: 'Diskusi kelas yang Hygge membuat setiap siswa merasa aman untuk berpendapat.',
+			en: 'A Hygge classroom discussion makes every student feel safe to speak up.'
+		},
+		culturalFact: {
+			id: 'Hygge di Denmark bukan soal barang mahal, melainkan cara sederhana menikmati kebersamaan seperti lilin, teh hangat, dan obrolan santai.',
+			en: 'Hygge in Denmark is not about expensive things, but simple ways to enjoy company like candles, warm tea, and easy conversation.'
+		},
+		relatedMissionId: 'aarhus-hygge-circle'
+	},
+	{
+		id: 'card-manchester-bee',
+		city: { id: 'Manchester', en: 'Manchester' },
+		country: { id: 'Inggris', en: 'United Kingdom' },
+		languageName: { id: 'Bahasa Inggris (UK)', en: 'English (UK)' },
+		speechLang: 'en-GB',
+		expression: 'Worker Bee',
+		pronunciation: '/wur-ker bee/',
+		meaning: {
+			id: 'Lebah pekerja, simbol kerja keras kolektif warga Manchester.',
+			en: 'The worker bee, a symbol of Manchester citizens collective hard work.'
+		},
+		usageExample: {
+			id: 'Semangat Worker Bee tampak saat relawan sekolah menyelesaikan kegiatan bersama tanpa mencari pujian.',
+			en: 'The Worker Bee spirit appears when school volunteers finish an event together without seeking praise.'
+		},
+		culturalFact: {
+			id: 'Lebah pekerja menjadi emblem Manchester sejak abad ke-19 dan dipakai untuk merayakan semangat gotong royong serta industri kreatif kota.',
+			en: 'The worker bee has been a Manchester emblem since the 19th century, celebrating mutual effort and the city creative scene.'
+		},
+		relatedMissionId: 'manchester-volunteer-rota'
 	}
 ];
 

@@ -3,7 +3,7 @@
 	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import type { MissionCategory, MissionLevel, ScoredMission } from '#lib/types/domain';
-	import { ArrowUpRight, Check, ChevronDown, ChevronUp } from 'lucide-svelte';
+	import { ArrowUpRight, Check, ChevronDown, ChevronUp, Lock } from 'lucide-svelte';
 	import { slide } from 'svelte/transition';
 
 	interface Props {
@@ -38,6 +38,8 @@
 	);
 
 	let ticketNumber = $derived(item.mission.code.slice(-3));
+	let unlocked = $derived(expedition.isMissionUnlocked(item.mission.id));
+	let lockedPreview = $derived(!item.completed && !unlocked);
 </script>
 
 <!-- COMPONENT // MISSION TICKET (Perforated Archival Boarding Ticket + Hover Tilt & Metadata Reveal) -->
@@ -45,7 +47,9 @@
 	<article
 		class="pw-ticket-surface relative flex h-full flex-col justify-between overflow-hidden border-2 border-outline {item.completed
 			? 'bg-surface-muted'
-			: 'bg-surface-card'}"
+			: lockedPreview
+				? 'bg-surface-card/70 opacity-85'
+				: 'bg-surface-card'}"
 	>
 		<!-- Category-Coded Top Boarding Strip -->
 		<div
@@ -89,6 +93,13 @@
 									<Check class="h-3 w-3" aria-hidden="true" />
 									CLEARED · STAMPED
 								</span>
+							{:else if lockedPreview}
+								<span
+									class="pw-mono inline-flex items-center gap-1 border-2 border-outline bg-surface-dark px-2 py-0.5 text-[10px] font-bold uppercase text-outline-subtle"
+								>
+									<Lock class="h-3 w-3" aria-hidden="true" />
+									{expedition.dict.countries.cityLocked} · PREVIEW
+								</span>
 							{:else}
 								<span class="pw-mono text-[11px] uppercase text-on-surface-muted">
 									{categoryLabel(item.mission.category)} // {levelLabel(item.mission.level)}
@@ -128,7 +139,11 @@
 						</span>
 					</div>
 
-					{#if !item.completed}
+					{#if lockedPreview}
+						<p class="mt-2.5 text-xs text-on-surface-muted">
+							{expedition.dict.countries.missionLockedHint}
+						</p>
+					{:else if !item.completed}
 						<p class="mt-2.5 text-xs text-on-surface">
 							<strong>Fit:</strong>
 							{loc(item.score.reason, expedition.locale)}
@@ -167,14 +182,22 @@
 							onclick={() => audio.tap()}
 							class="pw-btn min-h-[38px] px-3.5 py-1 text-xs {item.completed
 								? 'pw-btn-secondary'
-								: 'pw-btn-primary'}"
+								: lockedPreview
+									? 'bg-surface-dark text-on-surface-dark hover:bg-accent hover:text-on-accent'
+									: 'pw-btn-primary'}"
 						>
 							<span>
 								{item.completed
 									? expedition.dict.common.reviewMission
-									: expedition.dict.common.openMission}
+									: lockedPreview
+										? expedition.dict.countries.previewBadge
+										: expedition.dict.common.openMission}
 							</span>
-							<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
+							{#if lockedPreview}
+								<Lock class="h-3.5 w-3.5" aria-hidden="true" />
+							{:else}
+								<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
+							{/if}
 						</a>
 					</div>
 

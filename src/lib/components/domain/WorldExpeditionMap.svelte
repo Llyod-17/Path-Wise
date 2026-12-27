@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { MISSIONS } from '#lib/data/missions';
 	import { loc } from '#lib/i18n';
 	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
@@ -26,51 +25,84 @@
 	}
 
 	const pins: MapPinNode[] = [
-		{ num: '01', cityId: 'london', labelId: 'LONDON', labelEn: 'LONDON', leftPct: 45, topPct: 33 },
+		{ num: '01', cityId: 'london', labelId: 'LONDON', labelEn: 'LONDON', leftPct: 44, topPct: 36 },
 		{
 			num: '02',
+			cityId: 'manchester',
+			labelId: 'MANCHESTER',
+			labelEn: 'MANCHESTER',
+			leftPct: 42,
+			topPct: 27
+		},
+		{
+			num: '03',
 			cityId: 'copenhagen',
 			labelId: 'COPENHAGEN',
 			labelEn: 'COPENHAGEN',
 			leftPct: 52,
-			topPct: 26
+			topPct: 29
 		},
+		{ num: '04', cityId: 'aarhus', labelId: 'AARHUS', labelEn: 'AARHUS', leftPct: 50, topPct: 20 },
 		{
-			num: '03',
+			num: '05',
 			cityId: 'global',
 			labelId: 'GLOBAL YEN',
 			labelEn: 'GLOBAL YEN',
 			leftPct: 54,
-			topPct: 56
+			topPct: 62
 		},
 		{
-			num: '04',
+			num: '06',
 			cityId: 'singapore',
 			labelId: 'SINGAPORE',
 			labelEn: 'SINGAPORE',
-			leftPct: 75,
-			topPct: 62
+			leftPct: 73,
+			topPct: 67
 		},
-		{ num: '05', cityId: 'seoul', labelId: 'SEOUL', labelEn: 'SEOUL', leftPct: 75, topPct: 37 },
-		{ num: '06', cityId: 'tokyo', labelId: 'TOKYO', labelEn: 'TOKYO', leftPct: 87, topPct: 47 }
+		{ num: '07', cityId: 'seoul', labelId: 'SEOUL', labelEn: 'SEOUL', leftPct: 73, topPct: 40 },
+		{ num: '08', cityId: 'busan', labelId: 'BUSAN', labelEn: 'BUSAN', leftPct: 79, topPct: 47 },
+		{ num: '09', cityId: 'tokyo', labelId: 'TOKYO', labelEn: 'TOKYO', leftPct: 87, topPct: 50 },
+		{ num: '10', cityId: 'osaka', labelId: 'OSAKA', labelEn: 'OSAKA', leftPct: 80, topPct: 53 }
 	];
 
-	// Exact curved corridor arcs matching pin percentages on 1000x640 atlas plate
-	const corridorSegments = [
-		{ from: 'london' as const, to: 'copenhagen' as const, d: 'M 450 211 Q 485 162 520 166' },
-		{ from: 'copenhagen' as const, to: 'global' as const, d: 'M 520 166 Q 552 260 540 358' },
-		{ from: 'global' as const, to: 'singapore' as const, d: 'M 540 358 Q 645 435 750 397' },
-		{ from: 'singapore' as const, to: 'seoul' as const, d: 'M 750 397 Q 726 318 750 237' },
-		{ from: 'seoul' as const, to: 'tokyo' as const, d: 'M 750 237 Q 815 245 870 301' }
+	function curvePath(from: MapPinNode, to: MapPinNode): string {
+		const x1 = from.leftPct * 10;
+		const y1 = from.topPct * 6.4;
+		const x2 = to.leftPct * 10;
+		const y2 = to.topPct * 6.4;
+		const mx = (x1 + x2) / 2;
+		const my = (y1 + y2) / 2 - 24;
+		return `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`;
+	}
+
+	// Sequential corridor arcs across all city checkpoints
+	const corridorChain: Array<GlobalContext['cityId']> = [
+		'london',
+		'manchester',
+		'copenhagen',
+		'aarhus',
+		'global',
+		'singapore',
+		'seoul',
+		'busan',
+		'tokyo',
+		'osaka'
 	];
+	const corridorSegments = corridorChain.slice(1).map((to, idx) => {
+		const from = corridorChain[idx];
+		const fromPin = pins.find((pin) => pin.cityId === from) ?? pins[0];
+		const toPin = pins.find((pin) => pin.cityId === to) ?? pins[0];
+		return { from, to, d: curvePath(fromPin, toPin) };
+	});
 
 	function cityStats(cityId: GlobalContext['cityId']) {
-		const related = MISSIONS.filter((m) => m.globalContext.cityId === cityId);
+		const related = expedition.getCityMissions(cityId);
 		const completed = related.filter((m) => Boolean(expedition.state.completions[m.id])).length;
 		return {
 			total: related.length,
 			completed,
-			unlocked: completed > 0,
+			unlocked: expedition.isCityUnlocked(cityId),
+			started: completed > 0,
 			allCleared: related.length > 0 && completed === related.length
 		};
 	}
@@ -86,17 +118,17 @@
 	// Live progress-reactive route segments: cleared (Lime/Ink), active frontier (Orange marching dash), locked (muted Ink)
 	let liveSegments = $derived(
 		corridorSegments.map((seg, idx) => {
-			const fromUnlocked = cityStats(seg.from).unlocked;
-			const toUnlocked = cityStats(seg.to).unlocked;
+			const fromStats = cityStats(seg.from);
+			const toStats = cityStats(seg.to);
 			const touchesSelected = seg.from === selectedCityId || seg.to === selectedCityId;
 			let state: 'cleared' | 'active' | 'locked' = 'locked';
-			if (fromUnlocked && toUnlocked) {
+			if (fromStats.allCleared && toStats.allCleared) {
 				state = 'cleared';
 			} else if (
-				fromUnlocked ||
-				toUnlocked ||
+				fromStats.started ||
+				toStats.started ||
 				touchesSelected ||
-				(expedition.completedCount === 0 && idx === 4)
+				(expedition.completedCount === 0 && idx === 0)
 			) {
 				state = 'active';
 			}
@@ -104,7 +136,7 @@
 		})
 	);
 
-	let clearedNodesCount = $derived(enrichedPins.filter((p) => p.stats.unlocked).length);
+	let clearedNodesCount = $derived(enrichedPins.filter((p) => p.stats.allCleared).length);
 
 	function selectNode(cityId: GlobalContext['cityId']) {
 		audio.pin();
@@ -125,7 +157,7 @@
 	<div
 		class="pw-mono flex flex-wrap items-center justify-between gap-2 border-b-2 border-outline bg-surface-card px-2 py-2 text-[11px] font-bold uppercase"
 	>
-		<span>LIVING ATLAS PLATE 01 // {clearedNodesCount}/06 NODES UNLOCKED</span>
+		<span>LIVING ATLAS PLATE 01 // {clearedNodesCount}/{pins.length} NODES CLEARED</span>
 		<span class="text-secondary">SELECT ANY CHECKPOINT PIN</span>
 	</div>
 
@@ -202,13 +234,13 @@
 				style="left: {pin.leftPct}%; top: {pin.topPct}%;"
 				class="pw-mono absolute inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 border-2 border-outline px-2 py-0.5 text-[10px] font-bold uppercase whitespace-nowrap shadow-[2px_2px_0px_#191919] transition-transform hover:scale-105 sm:text-[11px] {pin.selected
 					? 'pw-pin-active z-20 scale-110 bg-primary text-on-primary'
-					: pin.stats.unlocked
+					: pin.stats.started
 						? 'z-10 bg-accent text-on-accent'
 						: 'z-10 bg-surface-card text-on-surface hover:bg-accent'}"
 			>
-				{#if pin.stats.unlocked}
+				{#if pin.stats.allCleared}
 					<Check class="h-3 w-3 shrink-0" aria-hidden="true" />
-				{:else if !pin.selected}
+				{:else if !pin.stats.unlocked}
 					<Lock class="h-2.5 w-2.5 shrink-0 opacity-70" aria-hidden="true" />
 				{/if}
 				<span>{pin.num} {pin.labelEn}</span>
@@ -248,7 +280,7 @@
 				aria-pressed={pin.selected}
 				class="pw-mono min-h-[38px] border-2 border-outline px-2.5 py-1 text-[11px] font-bold uppercase transition-colors {pin.selected
 					? 'bg-primary text-on-primary shadow-[2px_2px_0px_#191919]'
-					: pin.stats.unlocked
+					: pin.stats.started
 						? 'bg-accent text-on-accent'
 						: 'bg-surface text-on-surface hover:bg-surface-muted'}"
 			>

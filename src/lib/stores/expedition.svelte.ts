@@ -1,4 +1,5 @@
 import { CULTURAL_CARDS } from '#lib/data/cultural-cards';
+import { getCitiesByCountry, getCityById } from '#lib/data/geography';
 import { MISSIONS, getMissionById } from '#lib/data/missions';
 import { SEED_TEAMS } from '#lib/data/teams';
 import { getDict } from '#lib/i18n';
@@ -10,8 +11,11 @@ import {
 	saveStoredState
 } from '#lib/storage/local-store';
 import type {
+	CityId,
+	CountryId,
 	ExpeditionState,
 	Locale,
+	Mission,
 	MissionCategory,
 	MissionCompletion,
 	Team
@@ -138,7 +142,84 @@ class ExpeditionStore {
 	}
 
 	get recommendedMissions() {
-		return this.rankedMissions.filter((item) => !item.completed);
+		return this.rankedMissions.filter(
+			(item) => !item.completed && this.isMissionUnlocked(item.mission.id)
+		);
+	}
+
+	getCityMissions(cityId: CityId): Mission[] {
+		return MISSIONS.filter((mission) => mission.globalContext.cityId === cityId).sort(
+			(a, b) => a.order - b.order
+		);
+	}
+
+	getCountryMissions(countryId: CountryId): Mission[] {
+		return getCitiesByCountry(countryId).flatMap((city) => this.getCityMissions(city.id));
+	}
+
+	getCountryMissionChain(countryId: CountryId): Mission[] {
+		return this.getCountryMissions(countryId);
+	}
+
+	getPrerequisiteMission(missionId: string): Mission | undefined {
+		const mission = getMissionById(missionId);
+		if (!mission) return undefined;
+		const chain = this.getCountryMissionChain(mission.countryId);
+		const idx = chain.findIndex((item) => item.id === missionId);
+		if (idx <= 0) return undefined;
+		for (let i = idx - 1; i >= 0; i -= 1) {
+			if (!this.state.completions[chain[i].id]) return chain[i];
+		}
+		return undefined;
+	}
+
+	isCityUnlocked(cityId: CityId): boolean {
+		const city = getCityById(cityId);
+		if (!city) return false;
+		const previousCities = getCitiesByCountry(city.countryId).filter(
+			(item) => item.order < city.order
+		);
+		return previousCities.every((prev) =>
+			this.getCityMissions(prev.id).every((mission) => Boolean(this.state.completions[mission.id]))
+		);
+	}
+
+	isMissionUnlocked(missionId: string): boolean {
+		const mission = getMissionById(missionId);
+		if (!mission) return false;
+		if (this.state.completions[missionId]) return true;
+		const chain = this.getCountryMissionChain(mission.countryId);
+		const idx = chain.findIndex((item) => item.id === missionId);
+		if (idx < 0) return false;
+		return chain.slice(0, idx).every((prev) => Boolean(this.state.completions[prev.id]));
+	}
+
+	getCityProgress(cityId: CityId) {
+		const missions = this.getCityMissions(cityId);
+		const completed = missions.filter((m) => Boolean(this.state.completions[m.id])).length;
+		return {
+			total: missions.length,
+			completed,
+			allCleared: missions.length > 0 && completed === missions.length,
+			unlocked: this.isCityUnlocked(cityId),
+			pct: missions.length > 0 ? Math.round((completed / missions.length) * 100) : 0
+		};
+	}
+
+	getCountryProgress(countryId: CountryId) {
+		const missions = this.getCountryMissions(countryId);
+		const completed = missions.filter((m) => Boolean(this.state.completions[m.id])).length;
+		const cities = getCitiesByCountry(countryId).map((city) => ({
+			city,
+			progress: this.getCityProgress(city.id)
+		}));
+		return {
+			total: missions.length,
+			completed,
+			pct: missions.length > 0 ? Math.round((completed / missions.length) * 100) : 0,
+			allCleared: missions.length > 0 && completed === missions.length,
+			cities
+		};
 	}
 
 	get dailyCard() {
@@ -221,6 +302,9 @@ class ExpeditionStore {
 		}
 		const mission = getMissionById(missionId);
 		if (!mission) {
+			return { awarded: false, points: 0 };
+		}
+		if (!this.isMissionUnlocked(missionId)) {
 			return { awarded: false, points: 0 };
 		}
 		this.state.completions = {

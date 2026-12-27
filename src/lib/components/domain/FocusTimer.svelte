@@ -7,9 +7,10 @@
 	interface Props {
 		defaultMinutes: number;
 		missionCode?: string;
+		disabled?: boolean;
 	}
 
-	let { defaultMinutes, missionCode = 'FOCUS' }: Props = $props();
+	let { defaultMinutes, missionCode = 'FOCUS', disabled = false }: Props = $props();
 
 	let remainingSeconds = $state(0);
 	let initializedFor = $state(-1);
@@ -44,7 +45,7 @@
 	}
 
 	function startTimer() {
-		if (running || remainingSeconds <= 0) return;
+		if (disabled || running || remainingSeconds <= 0) return;
 		audio.tap();
 		running = true;
 		intervalId = setInterval(() => {
@@ -110,7 +111,7 @@
 		<button
 			type="button"
 			onclick={startTimer}
-			disabled={running || displaySeconds === 0}
+			disabled={disabled || running || displaySeconds === 0}
 			class="pw-btn pw-btn-primary text-xs"
 		>
 			<Play class="h-3.5 w-3.5" aria-hidden="true" />
@@ -119,7 +120,7 @@
 		<button
 			type="button"
 			onclick={handlePause}
-			disabled={!running}
+			disabled={disabled || !running}
 			class="pw-btn pw-btn-secondary text-xs"
 		>
 			<Pause class="h-3.5 w-3.5" aria-hidden="true" />
@@ -128,6 +129,7 @@
 		<button
 			type="button"
 			onclick={resetTimer}
+			{disabled}
 			class="pw-btn border-outline-subtle bg-surface-dark text-xs text-on-surface-dark hover:bg-accent hover:text-on-accent"
 		>
 			<RotateCcw class="h-3.5 w-3.5" aria-hidden="true" />

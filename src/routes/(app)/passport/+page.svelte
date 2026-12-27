@@ -174,7 +174,8 @@
 					<div class="flex justify-between gap-4">
 						<span class="text-outline-subtle">STAMPS</span>
 						<span class="font-bold text-accent">
-							{String(expedition.completedCount).padStart(2, '0')} / 09 VERIFIED
+							{String(expedition.completedCount).padStart(2, '0')} /
+							{String(expedition.totalMissionsCount).padStart(2, '0')} VERIFIED
 						</span>
 					</div>
 				</div>
@@ -221,7 +222,8 @@
 				<h2 class="pw-display-l mt-0.5 text-on-surface">STAMP COLLECTION</h2>
 			</div>
 			<span class="pw-sticker bg-accent text-on-accent">
-				{String(expedition.completedCount).padStart(2, '0')} OF 09 CLEARED
+				{String(expedition.completedCount).padStart(2, '0')} OF
+				{String(expedition.totalMissionsCount).padStart(2, '0')} CLEARED
 			</span>
 		</div>
 
@@ -311,7 +313,9 @@
 				<div class="p-4">
 					<div class="pw-mono text-[10px] uppercase text-on-surface-muted">CHECKPOINTS</div>
 					<div class="pw-display mt-1 text-6xl text-on-surface">
-						{String(expedition.completedCount).padStart(2, '0')}/09
+						{String(expedition.completedCount).padStart(2, '0')}/{String(
+							expedition.totalMissionsCount
+						).padStart(2, '0')}
 					</div>
 				</div>
 				<div class="p-4">
