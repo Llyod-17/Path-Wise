@@ -1,0 +1,231 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import LanguageToggle from '#lib/components/layout/LanguageToggle.svelte';
+	import { expedition } from '#lib/stores/expedition.svelte';
+	import {
+		BookOpen,
+		CalendarClock,
+		Compass,
+		LayoutDashboard,
+		Map,
+		Menu,
+		Users,
+		X
+	} from 'lucide-svelte';
+	import type { LayoutProps } from './$types';
+
+	let { children }: LayoutProps = $props();
+	let mobileDrawerOpen = $state(false);
+
+	let navItems = $derived([
+		{ href: '/dashboard', label: expedition.dict.nav.dashboard, icon: LayoutDashboard },
+		{ href: '/explore', label: expedition.dict.nav.explore, icon: Compass },
+		{ href: '/journey', label: expedition.dict.nav.journey, icon: Map },
+		{ href: '/passport', label: expedition.dict.nav.passport, icon: BookOpen },
+		{ href: '/teams', label: expedition.dict.nav.teams, icon: Users },
+		{
+			href: '/planner',
+			label: expedition.locale === 'id' ? 'Planner' : 'Planner',
+			icon: CalendarClock
+		}
+	]);
+
+	function isActive(href: string): boolean {
+		const path = page.url.pathname;
+		if (href === '/explore' && path.startsWith('/missions/')) return true;
+		return path === href || path.startsWith(`${href}/`);
+	}
+
+	let dispatchLabel = $derived.by(() => {
+		const p = page.url.pathname;
+		if (p.startsWith('/dashboard')) return 'EXPEDITION CONTROL // LOG 042';
+		if (p.startsWith('/explore')) return 'EXPEDITION DATABASE // 001';
+		if (p.startsWith('/missions')) return 'MISSION BRIEFING // EXECUTION';
+		if (p.startsWith('/journey')) return 'PERSONAL EXPEDITION // JOURNEY 001';
+		if (p.startsWith('/passport')) return 'PASSPORT NO. PW-2026-0841 // VERIFIED';
+		if (p.startsWith('/teams')) return 'CYCLE Q4 // GLOBAL EXPEDITION STANDINGS';
+		if (p.startsWith('/planner')) return 'FIELD NOTEBOOK // DAILY FOCUS STATION';
+		if (p.startsWith('/settings')) return 'EXPLORER DOSSIER // PW-2026-0841';
+		return 'PATHWISE // YOUNG EXPLORERS NETWORK';
+	});
+
+	let initials = $derived(
+		(expedition.state.profile.displayName || 'NK')
+			.split(/\s+/)
+			.slice(0, 2)
+			.map((s) => s[0]?.toUpperCase() ?? '')
+			.join('') || 'NK'
+	);
+
+	let levelNumber = $derived(Math.max(1, Math.floor(expedition.totalPoints / 100) + 1));
+</script>
+
+<div class="flex min-h-screen flex-col bg-surface pb-16 text-on-surface md:pb-0">
+	<!-- 1:1 STITCH EDITORIAL MASTHEAD -->
+	<header class="no-print sticky top-0 z-30 border-b-2 border-outline bg-surface">
+		<!-- TOP COORDINATE DISPATCH STRIP -->
+		<div class="border-b border-outline bg-surface-dark text-on-surface-dark">
+			<div
+				class="pw-mono mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-[11px] uppercase md:px-12"
+			>
+				<div class="flex items-center gap-4">
+					<span class="inline-flex items-center gap-1.5">
+						<span class="inline-block h-2 w-2 rounded-full bg-accent"></span>
+						<span>{dispatchLabel}</span>
+					</span>
+					<span class="hidden text-outline-subtle md:inline">|</span>
+					<span class="hidden md:inline">35.6762° N, 139.6503° E</span>
+				</div>
+				<div class="flex items-center gap-3">
+					<span>
+						{expedition.completedCount}/{expedition.totalMissionsCount}
+						{expedition.dict.common.missions}
+					</span>
+					<span class="bg-accent px-1.5 py-0.5 font-bold text-on-accent">
+						{String(expedition.completedCount).padStart(2, '0')} STAMPS · {expedition.totalPoints} PTS
+					</span>
+				</div>
+			</div>
+		</div>
+
+		<!-- MAIN NAVIGATION BAR -->
+		<div class="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3 md:px-12">
+			<a href="/dashboard" class="flex shrink-0 items-center gap-2 text-on-surface no-underline">
+				<span class="pw-display text-[32px] leading-none md:text-[42px]">PATHWISE</span>
+				<span
+					class="pw-mono hidden border border-outline bg-primary-tint px-1.5 py-0.5 text-[11px] uppercase tracking-wider text-on-surface sm:inline-block"
+				>
+					Langkah Dunia
+				</span>
+			</a>
+
+			<nav aria-label="Primary Expedition Navigation" class="hidden items-center gap-1 xl:flex">
+				{#each navItems as item (item.href)}
+					<a
+						href={item.href}
+						aria-current={isActive(item.href) ? 'page' : undefined}
+						class="px-3.5 py-1.5 text-sm font-bold uppercase tracking-wide transition-colors {isActive(
+							item.href
+						)
+							? 'border-2 border-outline bg-accent text-on-accent'
+							: item.href === '/planner'
+								? 'border-2 border-transparent text-secondary hover:border-outline hover:bg-secondary-tint'
+								: 'border-2 border-transparent text-on-surface hover:border-outline hover:bg-surface-card'}"
+					>
+						{item.label}
+					</a>
+				{/each}
+			</nav>
+
+			<div class="flex items-center gap-2">
+				<LanguageToggle />
+
+				<a
+					href="/settings"
+					aria-label={expedition.dict.nav.settings}
+					class="hidden items-center gap-2 border-2 border-outline bg-surface-card px-2 py-1 text-on-surface transition-colors hover:bg-accent md:inline-flex"
+				>
+					<span
+						class="pw-mono inline-flex h-6 w-6 items-center justify-center border border-outline bg-secondary text-[11px] font-bold text-on-secondary"
+					>
+						{initials}
+					</span>
+					<span class="pw-mono max-w-[130px] truncate text-xs uppercase">
+						{expedition.state.profile.displayName || 'Explorer'} · LVL {String(
+							levelNumber
+						).padStart(2, '0')}
+					</span>
+				</a>
+
+				<button
+					type="button"
+					onclick={() => (mobileDrawerOpen = !mobileDrawerOpen)}
+					aria-label="Toggle navigation menu"
+					aria-expanded={mobileDrawerOpen}
+					class="inline-flex h-10 w-10 items-center justify-center border-2 border-outline bg-surface-card text-on-surface hover:bg-accent xl:hidden"
+				>
+					{#if mobileDrawerOpen}
+						<X class="h-5 w-5" aria-hidden="true" />
+					{:else}
+						<Menu class="h-5 w-5" aria-hidden="true" />
+					{/if}
+				</button>
+			</div>
+		</div>
+
+		{#if mobileDrawerOpen}
+			<div class="border-t-2 border-outline bg-surface-card px-4 py-4 xl:hidden">
+				<nav class="flex flex-col gap-2">
+					{#each navItems as item (item.href)}
+						<a
+							href={item.href}
+							onclick={() => (mobileDrawerOpen = false)}
+							class="border-2 border-outline px-4 py-2.5 text-sm font-bold uppercase {isActive(
+								item.href
+							)
+								? 'bg-accent text-on-accent'
+								: 'bg-surface text-on-surface hover:bg-accent'}"
+						>
+							{item.label}
+						</a>
+					{/each}
+					<a
+						href="/settings"
+						onclick={() => (mobileDrawerOpen = false)}
+						class="border-2 border-outline bg-surface-dark px-4 py-2.5 text-sm font-bold uppercase text-on-surface-dark"
+					>
+						{expedition.dict.nav.settings}
+					</a>
+				</nav>
+			</div>
+		{/if}
+	</header>
+
+	<main class="mx-auto w-full max-w-[1600px] flex-1 px-4 py-8 md:px-12 md:py-10">
+		{@render children()}
+	</main>
+
+	<footer class="no-print border-t-2 border-outline bg-surface-card">
+		<div
+			class="pw-mono mx-auto flex max-w-[1600px] flex-col gap-2 px-4 py-4 text-[11px] uppercase text-on-surface-muted md:flex-row md:items-center md:justify-between md:px-12"
+		>
+			<span>PATHWISE — LANGKAH DUNIA // EDITION 2026</span>
+			<div class="flex flex-wrap items-center gap-4">
+				<span class="hidden sm:inline">{expedition.dict.common.localDemoNotice}</span>
+				<a
+					href="/about"
+					class="font-bold text-on-surface underline underline-offset-4 hover:text-secondary"
+				>
+					{expedition.dict.nav.about}
+				</a>
+				<a
+					href="/settings"
+					class="font-bold text-on-surface underline underline-offset-4 hover:text-secondary"
+				>
+					{expedition.dict.nav.settings}
+				</a>
+			</div>
+		</div>
+	</footer>
+
+	<!-- Mobile Bottom Bar -->
+	<nav
+		class="no-print fixed right-0 bottom-0 left-0 z-40 grid grid-cols-5 border-t-2 border-outline bg-surface md:hidden"
+		aria-label="Mobile bottom navigation"
+	>
+		{#each navItems.slice(0, 5) as item (item.href)}
+			<a
+				href={item.href}
+				aria-current={isActive(item.href) ? 'page' : undefined}
+				class="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-bold uppercase {isActive(
+					item.href
+				)
+					? 'bg-accent text-on-accent'
+					: 'text-on-surface hover:bg-surface-muted'}"
+			>
+				<item.icon class="h-4 w-4" aria-hidden="true" />
+				<span class="truncate">{item.label}</span>
+			</a>
+		{/each}
+	</nav>
+</div>

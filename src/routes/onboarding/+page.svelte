@@ -1,0 +1,257 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import LanguageToggle from '#lib/components/layout/LanguageToggle.svelte';
+	import { MISSIONS } from '#lib/data/missions';
+	import { loc } from '#lib/i18n';
+	import { expedition } from '#lib/stores/expedition.svelte';
+	import { toasts } from '#lib/stores/toast.svelte';
+	import type { MissionCategory } from '#lib/types/domain';
+	import { ArrowRight, Check } from 'lucide-svelte';
+
+	let displayName = $state(expedition.state.profile.displayName || '');
+	let school = $state(expedition.state.profile.school || '');
+	let selectedInterests = $state<MissionCategory[]>([...expedition.state.profile.interests]);
+	let availableMinutes = $state(expedition.state.profile.availableMinutes || 30);
+	let errorMsg = $state('');
+
+	const categories: MissionCategory[] = ['technology', 'language', 'leadership'];
+	const timeOptions = [15, 30, 45, 60];
+	const sampleMission = MISSIONS[0];
+
+	function toggleInterest(cat: MissionCategory) {
+		if (selectedInterests.includes(cat)) {
+			selectedInterests = selectedInterests.filter((c) => c !== cat);
+		} else {
+			selectedInterests = [...selectedInterests, cat];
+		}
+		errorMsg = '';
+	}
+
+	function categoryLabel(cat: MissionCategory): string {
+		if (cat === 'technology') return expedition.dict.common.technology;
+		if (cat === 'language') return expedition.dict.common.language;
+		return expedition.dict.common.leadership;
+	}
+
+	function handleSubmit(e: SubmitEvent) {
+		e.preventDefault();
+		if (displayName.trim().length < 2) {
+			errorMsg = expedition.dict.onboarding.errName;
+			return;
+		}
+		if (selectedInterests.length === 0) {
+			errorMsg = expedition.dict.onboarding.errInterests;
+			return;
+		}
+		expedition.completeOnboarding({
+			displayName,
+			school,
+			locale: expedition.locale,
+			interests: selectedInterests,
+			availableMinutes
+		});
+		toasts.push(
+			expedition.locale === 'id'
+				? `Credential Explorer dibuat: ${displayName.trim()}`
+				: `Explorer credential issued: ${displayName.trim()}`,
+			'gold'
+		);
+		void goto('/dashboard');
+	}
+
+	function loadDemo() {
+		expedition.loadDemoPreset();
+		toasts.push('DEMO PRESET LOADED // NADIA KUSUMA', 'gold');
+		void goto('/dashboard');
+	}
+</script>
+
+<svelte:head>
+	<title>PathWise — Welcome & Expedition Onboarding</title>
+</svelte:head>
+
+<div class="flex min-h-screen flex-col bg-surface text-on-surface">
+	<header class="border-b-2 border-outline bg-surface">
+		<div
+			class="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3.5 md:px-12"
+		>
+			<a href="/" class="flex items-center gap-2 text-on-surface no-underline">
+				<span class="pw-display text-[32px] leading-none md:text-[42px]">PATHWISE</span>
+				<span
+					class="pw-mono border border-outline bg-primary-tint px-1.5 py-0.5 text-[11px] uppercase"
+				>
+					Langkah Dunia
+				</span>
+			</a>
+			<div class="flex items-center gap-2">
+				<LanguageToggle />
+				<button type="button" onclick={loadDemo} class="pw-btn pw-btn-secondary text-xs">
+					DEMO PRESET
+				</button>
+			</div>
+		</div>
+	</header>
+
+	<main class="mx-auto w-full max-w-[1600px] flex-1 px-4 py-10 md:px-12">
+		<div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
+			<!-- Left Column: Hero + Onboarding Form (1:1 Stitch) -->
+			<div class="space-y-6 lg:col-span-6">
+				<span
+					class="pw-mono inline-block bg-secondary px-2.5 py-1 text-xs uppercase text-on-secondary"
+				>
+					EXPEDITION ASSIGNMENT // ONBOARDING
+				</span>
+
+				<h1 class="pw-display text-[56px] leading-[0.92] text-on-surface sm:text-[78px]">
+					EVERY SKILL STARTS<br />
+					<span class="inline-block bg-surface-dark px-2 text-primary">SOMEWHERE.</span>
+				</h1>
+
+				<p class="max-w-xl text-sm leading-relaxed text-on-surface-muted">
+					{expedition.dict.onboarding.subtitle}
+				</p>
+
+				<form onsubmit={handleSubmit} class="pw-card-shadow space-y-5 p-6" novalidate>
+					<div class="border-b-2 border-outline pb-2">
+						<h2 class="pw-display text-2xl text-on-surface">CREATE EXPLORER CREDENTIAL</h2>
+					</div>
+
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<div>
+							<label
+								for="displayName"
+								class="pw-mono block text-xs font-bold uppercase text-on-surface"
+							>
+								01 // {expedition.dict.onboarding.nameLabel}
+							</label>
+							<input
+								id="displayName"
+								type="text"
+								bind:value={displayName}
+								placeholder={expedition.dict.onboarding.namePlaceholder}
+								class="pw-input mt-1.5"
+								required
+							/>
+						</div>
+						<div>
+							<label for="school" class="pw-mono block text-xs font-bold uppercase text-on-surface">
+								02 // {expedition.dict.onboarding.schoolLabel}
+							</label>
+							<input
+								id="school"
+								type="text"
+								bind:value={school}
+								placeholder={expedition.dict.onboarding.schoolPlaceholder}
+								class="pw-input mt-1.5"
+							/>
+						</div>
+					</div>
+
+					<fieldset>
+						<legend class="pw-mono text-xs font-bold uppercase text-on-surface">
+							03 // {expedition.dict.onboarding.interestsLabel}
+						</legend>
+						<div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+							{#each categories as cat (cat)}
+								<button
+									type="button"
+									onclick={() => toggleInterest(cat)}
+									aria-pressed={selectedInterests.includes(cat)}
+									class="flex min-h-[44px] items-center justify-between border-2 border-outline px-3 py-2 text-xs font-bold uppercase {selectedInterests.includes(
+										cat
+									)
+										? 'bg-accent text-on-accent'
+										: 'bg-surface text-on-surface hover:bg-surface-muted'}"
+								>
+									<span>{categoryLabel(cat)}</span>
+									{#if selectedInterests.includes(cat)}
+										<Check class="h-4 w-4" aria-hidden="true" />
+									{/if}
+								</button>
+							{/each}
+						</div>
+					</fieldset>
+
+					<fieldset>
+						<legend class="pw-mono text-xs font-bold uppercase text-on-surface">
+							04 // {expedition.dict.onboarding.timeLabel}
+						</legend>
+						<div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+							{#each timeOptions as mins (mins)}
+								<button
+									type="button"
+									onclick={() => (availableMinutes = mins)}
+									aria-pressed={availableMinutes === mins}
+									class="pw-mono min-h-[44px] border-2 border-outline px-3 py-2 text-xs font-bold uppercase {availableMinutes ===
+									mins
+										? 'bg-surface-dark text-on-surface-dark'
+										: 'bg-surface-card text-on-surface hover:bg-accent'}"
+								>
+									{mins}
+									{expedition.dict.common.minutesShort}
+								</button>
+							{/each}
+						</div>
+					</fieldset>
+
+					{#if errorMsg}
+						<div
+							class="border-2 border-error bg-error px-3 py-2 text-xs font-bold text-on-error"
+							role="alert"
+						>
+							{errorMsg}
+						</div>
+					{/if}
+
+					<div class="flex flex-wrap gap-3 pt-1">
+						<button type="submit" class="pw-btn pw-btn-primary flex-1">
+							<span>{expedition.dict.onboarding.submitBtn}</span>
+							<ArrowRight class="h-4 w-4" aria-hidden="true" />
+						</button>
+						<button type="button" onclick={loadDemo} class="pw-btn pw-btn-secondary">
+							INSTANT DEMO
+						</button>
+					</div>
+				</form>
+			</div>
+
+			<!-- Right Column: Framed Onboarding Atlas Illustration + Sample Ticket (1:1 Stitch) -->
+			<div class="space-y-4 lg:col-span-6">
+				<div class="pw-card p-3">
+					<img
+						src="/images/atlas-onboarding.png"
+						alt="PathWise expedition world atlas"
+						width="800"
+						height="600"
+						class="h-auto w-full border border-outline object-cover"
+					/>
+				</div>
+
+				<div class="pw-card flex items-center justify-between gap-3 p-4">
+					<div>
+						<span class="pw-mono text-xs uppercase text-secondary">
+							SAMPLE TICKET // {sampleMission.code}
+						</span>
+						<h3 class="mt-0.5 text-base font-bold text-on-surface">
+							{loc(sampleMission.title, expedition.locale)}
+						</h3>
+					</div>
+					<span
+						class="pw-mono border border-outline bg-accent px-2.5 py-1 text-xs font-bold text-on-accent"
+					>
+						+{sampleMission.points} PTS
+					</span>
+				</div>
+			</div>
+		</div>
+	</main>
+
+	<footer class="border-t-2 border-outline bg-surface-card">
+		<div
+			class="pw-mono mx-auto flex max-w-[1600px] items-center justify-between px-4 py-4 text-xs uppercase text-on-surface-muted md:px-12"
+		>
+			<span>PATHWISE — LANGKAH DUNIA // ONBOARDING</span>
+			<span>EVERY SKILL STARTS SOMEWHERE.</span>
+		</div>
+	</footer>
+</div>
