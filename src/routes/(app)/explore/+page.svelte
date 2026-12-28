@@ -114,7 +114,7 @@
 </script>
 
 <svelte:head>
-	<title>PathWise — The Mission Archive | Explore</title>
+	<title>PathWise | The Mission Archive · Explore</title>
 </svelte:head>
 
 <div class="space-y-9" bind:this={rootEl}>

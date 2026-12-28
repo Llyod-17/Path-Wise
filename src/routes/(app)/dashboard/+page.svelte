@@ -79,7 +79,7 @@
 </script>
 
 <svelte:head>
-	<title>PathWise — The Expedition Board | Dashboard</title>
+	<title>PathWise | The Expedition Board · Dashboard</title>
 </svelte:head>
 
 <div class="space-y-12" bind:this={rootEl}>
@@ -262,7 +262,7 @@
 				<span
 					class="pw-mono border-2 border-outline bg-surface-card px-2.5 py-0.5 text-xs font-bold uppercase"
 				>
-					02 // TODAY'S MISSION TICKET
+					02 // {expedition.locale === 'id' ? 'TIKET MISI HARI INI' : "TODAY'S MISSION TICKET"}
 				</span>
 				<span data-sticker class="pw-sticker pw-sticker-right bg-accent text-on-accent">
 					{todayMission.score.total}% FIT
@@ -357,10 +357,14 @@
 					<span class="pw-mono text-xs font-bold uppercase text-secondary">
 						03 // ADAPTIVE JOURNEY
 					</span>
-					<h2 class="pw-display-l text-on-surface">RECOMMENDED FOR YOUR ROUTE</h2>
+					<h2 class="pw-display-l text-on-surface">
+						{expedition.locale === 'id' ? 'REKOMENDASI RUTEMU' : 'RECOMMENDED FOR YOUR ROUTE'}
+					</h2>
 				</div>
 				<a href="/explore" class="pw-mono text-xs font-bold uppercase text-secondary underline">
-					ARCHIVE ALL {MISSIONS.length} →
+					{expedition.locale === 'id'
+						? `ARSIP SEMUA ${MISSIONS.length} →`
+						: `ARCHIVE ALL ${MISSIONS.length} →`}
 				</a>
 			</div>
 
@@ -399,7 +403,9 @@
 									{loc(leadNextMission.mission.title, expedition.locale).toUpperCase()}
 								</h3>
 								<p class="mt-1.5 text-xs text-on-surface-muted">
-									<strong>Why recommended:</strong>
+									<strong>
+										{expedition.locale === 'id' ? 'Alasan rekomendasi:' : 'Why recommended:'}
+									</strong>
 									{loc(leadNextMission.score.reason, expedition.locale)}
 								</p>
 							</div>
@@ -459,7 +465,7 @@
 		</div>
 	</section>
 
-	<!-- 04 // SKILL PROGRESSION CORRIDOR — DARK HALFTONE BAND -->
+	<!-- 04 // SKILL PROGRESSION CORRIDOR · DARK HALFTONE BAND -->
 	<section
 		data-scroll-band
 		class="pw-halftone-lime relative -mx-4 overflow-hidden border-y-2 border-outline bg-surface-dark px-4 py-10 text-on-surface-dark md:-mx-12 md:px-12"

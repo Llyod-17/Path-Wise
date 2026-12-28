@@ -1,13 +1,51 @@
 import confetti from 'canvas-confetti';
 import gsap from 'gsap';
+import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 let scrollPluginRegistered = false;
 
 function ensureScrollTrigger(): void {
 	if (typeof window === 'undefined' || scrollPluginRegistered) return;
-	gsap.registerPlugin(ScrollTrigger);
+	gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
 	scrollPluginRegistered = true;
+}
+
+export function smoothScrollToSection(
+	targetId: string,
+	options?: { offsetY?: number; duration?: number; onComplete?: () => void }
+): gsap.core.Tween | null {
+	if (typeof window === 'undefined') return null;
+	const cleanId = targetId.replace(/^#/, '');
+	const targetEl = cleanId === 'top' ? null : document.getElementById(cleanId);
+	const offsetY = options?.offsetY ?? 88;
+
+	if (prefersReducedMotion()) {
+		if (cleanId === 'top' || !targetEl) {
+			window.scrollTo({ top: 0, behavior: 'auto' });
+		} else {
+			const top = Math.max(0, targetEl.getBoundingClientRect().top + window.scrollY - offsetY);
+			window.scrollTo({ top, behavior: 'auto' });
+		}
+		options?.onComplete?.();
+		return null;
+	}
+
+	ensureScrollTrigger();
+	gsap.killTweensOf(window);
+
+	const scrollTarget =
+		cleanId === 'top' || !targetEl ? { y: 0 } : { y: targetEl, offsetY, autoKill: true };
+
+	return gsap.to(window, {
+		scrollTo: scrollTarget,
+		duration: options?.duration ?? 0.78,
+		ease: 'power3.inOut',
+		onComplete: () => {
+			ScrollTrigger.refresh();
+			options?.onComplete?.();
+		}
+	});
 }
 
 export function prefersReducedMotion(): boolean {
@@ -85,16 +123,33 @@ export function animateShowcaseHero(root: HTMLElement): gsap.Context | null {
 		const scrollBands = root.querySelectorAll('[data-scroll-band]');
 		scrollBands.forEach((band) => {
 			gsap.from(band, {
-				y: 34,
-				duration: 0.7,
+				y: 30,
+				duration: 0.68,
 				ease: 'power3.out',
 				clearProps: 'transform',
 				scrollTrigger: {
 					trigger: band,
-					start: 'top 88%',
+					start: 'top 90%',
 					once: true
 				}
 			});
+
+			const items = band.querySelectorAll('[data-scroll-item]');
+			if (items.length > 0) {
+				gsap.from(items, {
+					y: 20,
+					scale: 0.985,
+					duration: 0.52,
+					stagger: 0.06,
+					ease: 'power3.out',
+					clearProps: 'transform',
+					scrollTrigger: {
+						trigger: band,
+						start: 'top 86%',
+						once: true
+					}
+				});
+			}
 		});
 	}, root);
 }

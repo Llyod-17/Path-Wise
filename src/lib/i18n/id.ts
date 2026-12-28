@@ -259,7 +259,7 @@ export const idDict = {
 			'Pelajar usia 15 sampai 18 tahun sering bingung memilih aktivitas pengembangan diri yang pas dengan minat dan waktu terbatas, sekaligus kesulitan mendokumentasikan kontribusi nyata. PathWise menggabungkan jalur belajar adaptif dengan wawasan global.',
 		sectionGlobalTitle: 'Prinsip Konteks Global',
 		sectionGlobalBody:
-			'Setiap kota pada peta PathWise (Tokyo, Seoul, Kopenhagen, London, Singapura) disajikan sebagai inspirasi edukatif mengenai budaya inovasi, literasi digital, bahasa, dan keberlanjutan. Aktivitas tetap dilakukan secara aman di sekolah, rumah, atau komunitas lokal pengguna.',
+			'Sepuluh titik kota lintas enam wilayah di peta PathWise (Tokyo, Osaka, Seoul, Busan, Kopenhagen, Aarhus, London, Manchester, Singapura, dan Jaringan Global YEN) disajikan sebagai inspirasi edukatif mengenai budaya inovasi, literasi digital, bahasa, dan keberlanjutan. Seluruh 22 misi tetap dilakukan secara aman di sekolah, rumah, atau komunitas lokal pengguna.',
 		sectionEngineTitle: 'Rumus Transparan Adaptive Journey',
 		sectionEngineBody:
 			'Skor rekomendasi dihitung secara deterministik dengan rumus: (Minat x 35%) + (Kesesuaian Waktu x 25%) + (Relevansi Progres x 25%) + (Relevansi Komunitas x 15%). Misi yang selesai tidak pernah direkomendasikan ulang dan reward hanya bisa diklaim satu kali.'

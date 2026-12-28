@@ -4,9 +4,18 @@
 	import { loc } from '#lib/i18n';
 	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
+	import { animateShowcaseHero } from '#lib/utils/motion';
 	import { ArrowLeft, ArrowUpRight, Check, Circle, Lock, MapPin } from 'lucide-svelte';
+	import { onMount } from 'svelte';
 
+	let rootEl = $state<HTMLElement | null>(null);
 	let country = $derived(getCountryById(page.params.countryId ?? ''));
+
+	onMount(() => {
+		if (!rootEl) return;
+		const ctx = animateShowcaseHero(rootEl);
+		return () => ctx?.revert();
+	});
 	let progress = $derived(country ? expedition.getCountryProgress(country.id) : null);
 	function cityStatus(row: {
 		cityProgress: { allCleared: boolean; unlocked: boolean };
@@ -33,7 +42,7 @@
 
 <svelte:head>
 	<title
-		>{country ? `${loc(country.label, expedition.locale)} — PathWise` : 'Country'} | PathWise</title
+		>{country ? `${loc(country.label, expedition.locale)} | PathWise` : 'Country | PathWise'}</title
 	>
 </svelte:head>
 
@@ -45,7 +54,7 @@
 		</a>
 	</div>
 {:else}
-	<div class="space-y-8">
+	<div class="space-y-8" bind:this={rootEl}>
 		<div class="pw-mono flex flex-wrap items-center justify-between gap-2 text-xs uppercase">
 			<a href="/countries" class="inline-flex items-center gap-1.5 text-secondary underline">
 				<ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
@@ -79,10 +88,10 @@
 						<span>{expedition.dict.countries.countryProgress}</span>
 						<span>{progress.pct}%</span>
 					</div>
-					<div class="mt-1 h-3 w-full border-2 border-outline bg-surface">
+					<div class="mt-1 h-3 w-full overflow-hidden border-2 border-outline bg-surface">
 						<div
-							class="h-full bg-surface-dark transition-all duration-300"
-							style="width: {progress.pct}%"
+							class="h-full w-full origin-left bg-accent transition-transform duration-300"
+							style="transform: scaleX({progress.pct / 100})"
 						></div>
 					</div>
 				</div>
@@ -198,10 +207,19 @@
 											{loc(missionRow.mission.title, expedition.locale).toUpperCase()}
 										</h3>
 										{#if !missionRow.unlocked && missionRow.prerequisite}
-											<p class="pw-mono mt-1 text-[10px] uppercase text-on-surface-muted">
-												<Lock class="mr-1 inline h-3 w-3" aria-hidden="true" />
-												{expedition.dict.countries.missionLockedHint}
-												{loc(missionRow.prerequisite.title, expedition.locale)}
+											<p
+												class="pw-mono mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-on-surface-muted"
+											>
+												<Lock class="inline h-3 w-3 shrink-0" aria-hidden="true" />
+												<span>{expedition.dict.countries.missionLockedHint}</span>
+												<span
+													class="border border-outline bg-surface px-1.5 py-0.5 text-[10px] font-bold uppercase text-secondary"
+												>
+													{missionRow.prerequisite.code}: {loc(
+														missionRow.prerequisite.title,
+														expedition.locale
+													)}
+												</span>
 											</p>
 										{/if}
 									</div>

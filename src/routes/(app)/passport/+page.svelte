@@ -3,12 +3,13 @@
 	import AudioPronunciationButton from '#lib/components/ui/AudioPronunciationButton.svelte';
 	import PathWiseLogo from '#lib/components/ui/PathWiseLogo.svelte';
 	import { CULTURAL_CARDS } from '#lib/data/cultural-cards';
+	import { COUNTRIES } from '#lib/data/geography';
 	import { MISSIONS, getMissionById } from '#lib/data/missions';
 	import { loc } from '#lib/i18n';
 	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import { toasts } from '#lib/stores/toast.svelte';
-	import type { MissionCategory } from '#lib/types/domain';
+	import type { CountryId, MissionCategory } from '#lib/types/domain';
 	import { animateCounter, animateShowcaseHero } from '#lib/utils/motion';
 	import { ArrowUpRight, Check, Copy, Printer } from 'lucide-svelte';
 	import { onMount } from 'svelte';
@@ -18,6 +19,15 @@
 	let pointsCounterEl: HTMLElement | null = null;
 	let heroPointsEl: HTMLElement | null = null;
 	let copied = $state(false);
+	let stampFilter = $state<'all' | 'cleared' | CountryId>('all');
+
+	let filteredStamps = $derived.by(() => {
+		if (stampFilter === 'cleared') {
+			return MISSIONS.filter((m) => Boolean(expedition.state.completions[m.id]));
+		}
+		if (stampFilter === 'all') return MISSIONS;
+		return MISSIONS.filter((m) => m.countryId === stampFilter);
+	});
 
 	let savedCards = $derived(
 		CULTURAL_CARDS.filter((c) => expedition.state.savedCardIds.includes(c.id))
@@ -100,7 +110,7 @@
 </script>
 
 <svelte:head>
-	<title>PathWise — The Field Archive | Explorer Passport</title>
+	<title>PathWise | The Field Archive · Explorer Passport</title>
 </svelte:head>
 
 <div class="space-y-10" bind:this={rootEl}>
@@ -144,7 +154,7 @@
 								{expedition.totalPoints}
 							</span>
 							<span class="pw-mono text-xs font-bold uppercase text-outline-subtle">
-								/ 1,100 PTS
+								/ {expedition.maxTotalPoints.toLocaleString('en-US')} PTS
 							</span>
 						</div>
 					</div>
@@ -192,10 +202,10 @@
 					>
 						{#if copied}
 							<Check class="h-3.5 w-3.5" aria-hidden="true" />
-							COPIED
+							{expedition.dict.passport.copiedSummary}
 						{:else}
 							<Copy class="h-3.5 w-3.5" aria-hidden="true" />
-							SHARE PASSPORT
+							{expedition.dict.passport.copySummaryBtn}
 						{/if}
 					</button>
 					<button
@@ -204,14 +214,14 @@
 						class="pw-btn pw-btn-primary flex-1 text-xs"
 					>
 						<Printer class="h-3.5 w-3.5" aria-hidden="true" />
-						PRINT / PDF
+						{expedition.dict.passport.printBtn}
 					</button>
 				</div>
 			</div>
 		</div>
 	</section>
 
-	<!-- 01 // STAMP COLLECTION (HAND-STAMPED RISOGRAPH PAPER SPREAD) -->
+	<!-- 01 // STAMP COLLECTION (HAND-STAMPED RISOGRAPH PAPER SPREAD + FILTER TABS) -->
 	<section
 		data-scroll-band
 		class="print-passport-sheet pw-crop-frame pw-halftone border-2 border-outline bg-surface-card p-6 shadow-[5px_5px_0px_#191919]"
@@ -221,36 +231,103 @@
 		>
 			<div>
 				<span class="pw-mono text-xs font-bold uppercase text-secondary">
-					01 // PASSPORT VISAS & MILESTONES
+					01 // {expedition.locale === 'id'
+						? 'VISA PASPOR & PENCAPAIAN'
+						: 'PASSPORT VISAS & MILESTONES'}
 				</span>
-				<h2 class="pw-display-l mt-0.5 text-on-surface">STAMP COLLECTION</h2>
+				<h2 class="pw-display-l mt-0.5 text-on-surface">
+					{expedition.dict.passport.stampsSection.toUpperCase()}
+				</h2>
 			</div>
 			<span class="pw-sticker bg-accent text-on-accent">
-				{String(expedition.completedCount).padStart(2, '0')} OF
-				{String(expedition.totalMissionsCount).padStart(2, '0')} CLEARED
+				{String(expedition.completedCount).padStart(2, '0')} /
+				{String(expedition.totalMissionsCount).padStart(2, '0')}
+				{expedition.locale === 'id' ? 'TERKUMPUL' : 'CLEARED'}
 			</span>
 		</div>
 
-		<div class="mt-8 grid grid-cols-2 justify-items-center gap-6 sm:grid-cols-3 md:grid-cols-5">
-			{#each MISSIONS as mission (mission.id)}
-				<a
-					href="/missions/{mission.id}"
-					onclick={() => audio.tap()}
-					class="flex flex-col items-center gap-2.5 text-center no-underline"
+		<!-- Filter Bar (Status + Country) -->
+		<div class="no-print mt-4 flex flex-wrap gap-2 bg-surface-card p-2">
+			<button
+				type="button"
+				onclick={() => {
+					audio.tap();
+					stampFilter = 'all';
+				}}
+				aria-pressed={stampFilter === 'all'}
+				class="pw-mono min-h-[44px] border-2 border-outline px-3 py-1 text-xs font-bold uppercase transition-colors {stampFilter ===
+				'all'
+					? 'bg-surface-dark text-accent'
+					: 'bg-surface text-on-surface hover:bg-accent'}"
+			>
+				{expedition.locale === 'id' ? 'SEMUA' : 'ALL'} ({MISSIONS.length})
+			</button>
+			<button
+				type="button"
+				onclick={() => {
+					audio.tap();
+					stampFilter = 'cleared';
+				}}
+				aria-pressed={stampFilter === 'cleared'}
+				class="pw-mono min-h-[44px] border-2 border-outline px-3 py-1 text-xs font-bold uppercase transition-colors {stampFilter ===
+				'cleared'
+					? 'bg-accent text-on-accent'
+					: 'bg-surface text-on-surface hover:bg-accent'}"
+			>
+				{expedition.locale === 'id' ? 'TERKUMPUL' : 'CLEARED'} ({expedition.completedCount})
+			</button>
+			{#each COUNTRIES as country (country.id)}
+				<button
+					type="button"
+					onclick={() => {
+						audio.tap();
+						stampFilter = country.id;
+					}}
+					aria-pressed={stampFilter === country.id}
+					class="pw-mono min-h-[44px] border-2 border-outline px-3 py-1 text-xs font-bold uppercase transition-colors {stampFilter ===
+					country.id
+						? 'bg-primary text-on-primary'
+						: 'bg-surface text-on-surface hover:bg-accent'}"
 				>
-					<PassportStamp
-						{mission}
-						unlocked={Boolean(expedition.state.completions[mission.id])}
-						completedAt={expedition.state.completions[mission.id]?.completedAt}
-					/>
-					<span
-						class="max-w-[144px] truncate bg-surface-card px-1.5 text-xs font-bold text-on-surface"
-					>
-						{loc(mission.title, expedition.locale)}
-					</span>
-				</a>
+					{country.code}
+				</button>
 			{/each}
 		</div>
+
+		{#if filteredStamps.length === 0}
+			<div class="mt-6 border-2 border-dashed border-outline bg-surface-card p-8 text-center">
+				<p class="pw-display text-3xl text-on-surface">
+					{expedition.locale === 'id' ? 'BELUM ADA STEMPEL TERBUKA' : 'NO CLEARED STAMPS YET'}
+				</p>
+				<p class="mt-1 text-xs text-on-surface-muted">
+					{expedition.dict.passport.emptyLedgerDesc}
+				</p>
+				<a href="/countries" class="no-print pw-btn pw-btn-primary mt-4 text-xs">
+					{expedition.dict.countries.openCountry}
+				</a>
+			</div>
+		{:else}
+			<div class="mt-6 grid grid-cols-2 justify-items-center gap-6 sm:grid-cols-3 md:grid-cols-5">
+				{#each filteredStamps as mission (mission.id)}
+					<a
+						href="/missions/{mission.id}"
+						onclick={() => audio.tap()}
+						class="flex flex-col items-center gap-2.5 text-center no-underline"
+					>
+						<PassportStamp
+							{mission}
+							unlocked={Boolean(expedition.state.completions[mission.id])}
+							completedAt={expedition.state.completions[mission.id]?.completedAt}
+						/>
+						<span
+							class="max-w-[144px] truncate bg-surface-card px-1.5 text-xs font-bold text-on-surface"
+						>
+							{loc(mission.title, expedition.locale)}
+						</span>
+					</a>
+				{/each}
+			</div>
+		{/if}
 	</section>
 
 	<!-- 02 // CATEGORY PROGRESS + 03 // ARCHIVAL METRICS -->
@@ -260,7 +337,7 @@
 				02 // DEVELOPED CAPABILITIES
 			</span>
 			<h2 class="pw-display-l mt-0.5 border-b-2 border-outline pb-3 text-on-surface">
-				CATEGORY PROGRESS
+				{expedition.dict.passport.categoryProgress.toUpperCase()}
 			</h2>
 
 			<div class="mt-4 divide-y-2 divide-outline-subtle">
@@ -345,7 +422,9 @@
 				<span class="pw-mono text-xs font-bold uppercase text-secondary">
 					04 // VERIFIED PEER IMPACT
 				</span>
-				<h2 class="pw-display-l text-on-surface">CONTRIBUTION TIMELINE</h2>
+				<h2 class="pw-display-l text-on-surface">
+					{expedition.dict.passport.contributionLedger.toUpperCase()}
+				</h2>
 			</div>
 			<span
 				class="pw-mono border-2 border-outline bg-surface px-2.5 py-1 text-xs font-bold uppercase"
@@ -427,7 +506,7 @@
 	{#if savedCards.length > 0}
 		<section data-scroll-band class="print-passport-sheet pw-card p-6">
 			<h2 class="pw-display-l border-b-2 border-outline pb-2 text-on-surface">
-				05 // SAVED CULTURAL SOUVENIRS
+				05 // {expedition.dict.passport.savedCardsSection.toUpperCase()}
 			</h2>
 			<div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 				{#each savedCards as card (card.id)}

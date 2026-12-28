@@ -6,7 +6,7 @@
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import { toasts } from '#lib/stores/toast.svelte';
 	import { animateShowcaseHero } from '#lib/utils/motion';
-	import { Check, Plus, Trash2 } from 'lucide-svelte';
+	import { Check, Lock, Plus, Trash2 } from 'lucide-svelte';
 	import { onMount } from 'svelte';
 
 	interface ScheduleSlot {
@@ -20,17 +20,31 @@
 	let selectedMissionId = $state(
 		expedition.recommendedMissions[0]?.mission.id ?? expedition.rankedMissions[0].mission.id
 	);
-	let addMissionId = $state(MISSIONS[3]?.id ?? MISSIONS[0].id);
+
+	let unlockedOptions = $derived(MISSIONS.filter((m) => expedition.isMissionUnlocked(m.id)));
+	let lockedOptions = $derived(MISSIONS.filter((m) => !expedition.isMissionUnlocked(m.id)));
+
+	let addMissionId = $state(
+		expedition.recommendedMissions[3]?.mission.id ??
+			expedition.recommendedMissions[0]?.mission.id ??
+			MISSIONS[0].id
+	);
 
 	let scheduleSlots = $state<ScheduleSlot[]>(
-		expedition.rankedMissions.slice(0, 3).map((m) => ({
-			missionId: m.mission.id,
-			checked: m.completed
-		}))
+		(expedition.recommendedMissions.length > 0
+			? expedition.recommendedMissions
+			: expedition.rankedMissions
+		)
+			.slice(0, 3)
+			.map((m) => ({
+				missionId: m.mission.id,
+				checked: m.completed
+			}))
 	);
 
 	let activeFocusMission = $derived(
 		expedition.rankedMissions.find((m) => m.mission.id === selectedMissionId) ??
+			expedition.recommendedMissions[0] ??
 			expedition.rankedMissions[0]
 	);
 
@@ -41,21 +55,58 @@
 				if (!found) return null;
 				return {
 					...found,
+					unlocked: expedition.isMissionUnlocked(found.mission.id),
 					isDone: found.completed || slot.checked
 				};
 			})
 			.filter((item): item is NonNullable<typeof item> => item !== null)
 	);
 
-	const weekDays = [
-		{ day: 'M', mins: '30m', active: true },
-		{ day: 'T', mins: '15m', active: true },
-		{ day: 'W', mins: '--', active: false },
-		{ day: 'T', mins: '--', active: false },
-		{ day: 'F', mins: '--', active: false },
-		{ day: 'S', mins: '45m', active: true },
-		{ day: 'S', mins: '30m', active: true }
-	];
+	// Live 7-day focus overview derived from actual mission completions + today's available window
+	let weekDays = $derived.by(() => {
+		const labels =
+			expedition.locale === 'id'
+				? ['SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB', 'MIN']
+				: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+		const now = new Date();
+		const jsDay = now.getDay(); // 0=Sun..6=Sat
+		const todayIdx = jsDay === 0 ? 6 : jsDay - 1; // 0=Mon..6=Sun
+
+		// Tally actual completed mission durations by day of week (last 7 days)
+		const weekAgoMs = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+		const completedMinsByDay = [0, 0, 0, 0, 0, 0, 0];
+		for (const item of expedition.completionsList) {
+			const ts = new Date(item.completedAt).getTime();
+			if (Number.isNaN(ts) || ts < weekAgoMs) continue;
+			const d = new Date(ts).getDay();
+			const idx = d === 0 ? 6 : d - 1;
+			const mission = MISSIONS.find((m) => m.id === item.missionId);
+			completedMinsByDay[idx] += mission?.durationMinutes ?? 30;
+		}
+
+		const plannedTodayMins = plannedSchedule.reduce((sum, s) => sum + s.mission.durationMinutes, 0);
+
+		return labels.map((day, idx) => {
+			const isToday = idx === todayIdx;
+			const doneMins = completedMinsByDay[idx];
+			const targetMins = isToday
+				? Math.max(
+						doneMins,
+						Math.min(
+							expedition.state.profile.availableMinutes,
+							plannedTodayMins || expedition.state.profile.availableMinutes
+						)
+					)
+				: doneMins;
+			return {
+				day,
+				isToday,
+				doneMins,
+				minsLabel: targetMins > 0 ? `${targetMins}m` : '--',
+				active: isToday || doneMins > 0
+			};
+		});
+	});
 
 	function persistSchedule(slots: ScheduleSlot[]) {
 		if (typeof window === 'undefined') return;
@@ -83,12 +134,19 @@
 			);
 			return;
 		}
+		const isUnlocked = expedition.isMissionUnlocked(addMissionId);
 		audio.tap();
 		scheduleSlots = [...scheduleSlots, { missionId: addMissionId, checked: false }];
 		persistSchedule(scheduleSlots);
 		toasts.push(
-			expedition.locale === 'id' ? 'Ditambahkan ke jadwal fokus.' : 'Added to field schedule.',
-			'gold'
+			isUnlocked
+				? expedition.locale === 'id'
+					? 'Ditambahkan ke jadwal fokus.'
+					: 'Added to field schedule.'
+				: expedition.locale === 'id'
+					? 'Ditambahkan sebagai pratinjau (misi masih terkunci).'
+					: 'Added as preview slot (mission is currently locked).',
+			isUnlocked ? 'gold' : 'info'
 		);
 	}
 
@@ -138,7 +196,7 @@
 </script>
 
 <svelte:head>
-	<title>PathWise — Daily Planner & Focus Station</title>
+	<title>PathWise | Daily Planner & Focus Station</title>
 </svelte:head>
 
 <div class="space-y-8" bind:this={rootEl}>
@@ -180,13 +238,17 @@
 
 		<div class="relative z-10 flex gap-8">
 			<div class="border-l-2 border-outline pl-4">
-				<span class="pw-mono text-[11px] uppercase text-on-surface-muted">AVAILABLE TODAY</span>
+				<span class="pw-mono text-[11px] uppercase text-on-surface-muted">
+					{expedition.locale === 'id' ? 'WAKTU HARI INI' : 'AVAILABLE TODAY'}
+				</span>
 				<div class="pw-display text-6xl leading-none text-on-surface">
 					{expedition.state.profile.availableMinutes} MIN
 				</div>
 			</div>
 			<div class="border-l-2 border-outline pl-4">
-				<span class="pw-mono text-[11px] uppercase text-on-surface-muted">DAILY STATUS</span>
+				<span class="pw-mono text-[11px] uppercase text-on-surface-muted">
+					{expedition.locale === 'id' ? 'STATUS HARIAN' : 'DAILY STATUS'}
+				</span>
 				<div class="pw-display text-6xl leading-none text-secondary">
 					{expedition.completedCount} / {expedition.totalMissionsCount}
 				</div>
@@ -204,7 +266,7 @@
 					class="pw-halftone flex flex-wrap items-center justify-between gap-2 border-b-2 border-outline bg-surface px-6 py-3"
 				>
 					<span class="pw-mono text-xs font-bold uppercase text-on-surface">
-						02 // ADAPTIVE FOCUS TICKET
+						02 // {expedition.locale === 'id' ? 'TIKET FOKUS ADAPTIF' : 'ADAPTIVE FOCUS TICKET'}
 					</span>
 					<span class="pw-sticker pw-sticker-right bg-accent text-on-accent">
 						{activeFocusMission.mission.durationMinutes} MIN · +{activeFocusMission.mission.points}
@@ -223,7 +285,9 @@
 						{loc(activeFocusMission.mission.title, expedition.locale).toUpperCase()}
 					</h2>
 					<p class="mt-3 text-sm text-on-surface-muted">
-						<strong class="text-on-surface">Why today:</strong>
+						<strong class="text-on-surface">
+							{expedition.locale === 'id' ? 'Alasan hari ini:' : 'Why today:'}
+						</strong>
 						{loc(activeFocusMission.score.reason, expedition.locale)}
 					</p>
 				</div>
@@ -243,7 +307,7 @@
 						href="/missions/{activeFocusMission.mission.id}"
 						class="pw-btn pw-btn-secondary text-xs"
 					>
-						OPEN BRIEFING
+						{expedition.locale === 'id' ? 'BUKA BRIEFING' : 'OPEN BRIEFING'}
 					</a>
 					<button
 						type="button"
@@ -251,7 +315,7 @@
 							loadInTimer(activeFocusMission.mission.id, activeFocusMission.mission.code)}
 						class="pw-btn pw-btn-primary text-xs"
 					>
-						LOAD IN TIMER
+						{expedition.locale === 'id' ? 'MUAT DI TIMER' : 'LOAD IN TIMER'}
 					</button>
 				</div>
 			</div>
@@ -265,23 +329,50 @@
 		</div>
 	</section>
 
-	<!-- 04 // TODAY'S FIELD SCHEDULE + 05 // 7-DAY OVERVIEW & 06 // DEADLINES (1:1 STITCH) -->
+	<!-- 04 // TODAY'S FIELD SCHEDULE + 05 // 7-DAY OVERVIEW & 06 // MILESTONES -->
 	<section data-scroll-band class="grid grid-cols-1 gap-6 lg:grid-cols-12">
 		<div class="pw-card p-6 lg:col-span-7">
 			<div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-outline pb-3">
-				<h2 class="pw-display text-3xl text-on-surface">04 // TODAY'S FIELD SCHEDULE</h2>
-				<a href="/explore" class="pw-mono text-xs uppercase text-secondary underline">BROWSE ALL</a>
+				<h2 class="pw-display text-3xl text-on-surface">
+					04 // {expedition.locale === 'id' ? 'JADWAL FOKUS HARI INI' : "TODAY'S FIELD SCHEDULE"}
+				</h2>
+				<a href="/explore" class="pw-mono text-xs uppercase text-secondary underline">
+					{expedition.locale === 'id' ? 'LIHAT SEMUA' : 'BROWSE ALL'}
+				</a>
 			</div>
 
-			<!-- Add Mission to Schedule Bar -->
+			<!-- Add Mission to Schedule Bar (Grouped by Unlocked vs Locked) -->
 			<div class="mt-4 flex flex-col gap-2 border-2 border-outline bg-surface p-3 sm:flex-row">
-				<label for="planner-add-mission" class="sr-only">Select mission to schedule</label>
-				<select id="planner-add-mission" bind:value={addMissionId} class="pw-input flex-1 text-xs">
-					{#each MISSIONS as m (m.id)}
-						<option value={m.id}>
-							{m.code} — {loc(m.title, expedition.locale)} ({m.durationMinutes}m)
-						</option>
-					{/each}
+				<label for="planner-add-mission" class="sr-only">
+					{expedition.locale === 'id'
+						? 'Pilih misi untuk dijadwalkan'
+						: 'Select mission to schedule'}
+				</label>
+				<select id="planner-add-mission" bind:value={addMissionId} class="pw-input flex-1">
+					<optgroup
+						label={expedition.locale === 'id'
+							? `Misi Terbuka (${unlockedOptions.length})`
+							: `Unlocked Missions (${unlockedOptions.length})`}
+					>
+						{#each unlockedOptions as m (m.id)}
+							<option value={m.id}>
+								{m.code}: {loc(m.title, expedition.locale)} ({m.durationMinutes}m)
+							</option>
+						{/each}
+					</optgroup>
+					{#if lockedOptions.length > 0}
+						<optgroup
+							label={expedition.locale === 'id'
+								? `Terkunci / Mode Preview (${lockedOptions.length})`
+								: `Locked / Preview Only (${lockedOptions.length})`}
+						>
+							{#each lockedOptions as m (m.id)}
+								<option value={m.id}>
+									[LOCKED] {m.code}: {loc(m.title, expedition.locale)} ({m.durationMinutes}m)
+								</option>
+							{/each}
+						</optgroup>
+					{/if}
 				</select>
 				<button
 					type="button"
@@ -298,17 +389,27 @@
 					class="pw-mono mt-4 border border-dashed border-outline p-4 text-center text-xs uppercase"
 				>
 					{expedition.locale === 'id'
-						? 'JADWAL KOSONG — TAMBAHKAN MISI DI ATAS.'
-						: 'SCHEDULE EMPTY — ADD A MISSION ABOVE.'}
+						? 'JADWAL KOSONG. TAMBAHKAN MISI DI ATAS.'
+						: 'SCHEDULE EMPTY. ADD A MISSION ABOVE.'}
 				</p>
 			{:else}
 				<div class="mt-3 divide-y divide-outline-subtle">
 					{#each plannedSchedule as item, idx (item.mission.id)}
 						<div class="flex flex-wrap items-center justify-between gap-3 py-4">
 							<div class="min-w-0 flex-1">
-								<div class="pw-mono text-xs text-secondary">
-									{String(idx + 8).padStart(2, '0')}:30 · {item.mission.durationMinutes} MIN · {item
-										.mission.code}
+								<div class="pw-mono flex flex-wrap items-center gap-2 text-xs text-secondary">
+									<span>
+										{String(idx + 8).padStart(2, '0')}:30 · {item.mission.durationMinutes} MIN · {item
+											.mission.code}
+									</span>
+									{#if !item.unlocked}
+										<span
+											class="inline-flex items-center gap-1 border border-outline bg-surface-muted px-1.5 py-0.5 text-[10px] font-bold uppercase text-on-surface-muted"
+										>
+											<Lock class="h-2.5 w-2.5" aria-hidden="true" />
+											{expedition.locale === 'id' ? 'PREVIEW' : 'LOCKED'}
+										</span>
+									{/if}
 								</div>
 								<button
 									type="button"
@@ -325,24 +426,26 @@
 									type="button"
 									onclick={() => toggleSlotDone(item.mission.id)}
 									aria-pressed={item.isDone}
-									class="pw-mono inline-flex min-h-[34px] items-center gap-1 border-2 border-outline px-2.5 py-0.5 text-xs font-bold uppercase transition-colors {item.isDone
+									class="pw-mono inline-flex min-h-[44px] items-center gap-1 border-2 border-outline px-3 py-1 text-xs font-bold uppercase transition-colors {item.isDone
 										? 'bg-accent text-on-accent'
 										: 'bg-primary-tint text-on-surface hover:bg-accent'}"
 								>
 									{#if item.isDone}
 										<Check class="h-3.5 w-3.5" aria-hidden="true" />
-										DONE
+										{expedition.locale === 'id' ? 'SELESAI' : 'DONE'}
 									{:else}
-										PLANNED
+										{expedition.locale === 'id' ? 'TERJADWAL' : 'PLANNED'}
 									{/if}
 								</button>
 								<button
 									type="button"
 									onclick={() => removeSlot(item.mission.id)}
-									aria-label="Remove from schedule"
-									class="inline-flex h-[34px] w-[34px] items-center justify-center border-2 border-outline bg-surface-card text-on-surface hover:bg-primary hover:text-on-primary"
+									aria-label={expedition.locale === 'id'
+										? 'Hapus dari jadwal'
+										: 'Remove from schedule'}
+									class="inline-flex h-[44px] w-[44px] items-center justify-center border-2 border-outline bg-surface-card text-on-surface hover:bg-primary hover:text-on-primary"
 								>
-									<Trash2 class="h-3.5 w-3.5" aria-hidden="true" />
+									<Trash2 class="h-4 w-4" aria-hidden="true" />
 								</button>
 							</div>
 						</div>
@@ -353,28 +456,38 @@
 
 		<div class="space-y-6 lg:col-span-5">
 			<div class="pw-card p-6">
-				<h2 class="pw-display border-b-2 border-outline pb-2 text-3xl text-on-surface">
-					05 // 7-DAY OVERVIEW
-				</h2>
+				<div class="flex items-baseline justify-between gap-2 border-b-2 border-outline pb-2">
+					<h2 class="pw-display text-3xl text-on-surface">
+						05 // {expedition.locale === 'id' ? 'RINGKASAN 7 HARI' : '7-DAY OVERVIEW'}
+					</h2>
+					<span class="pw-mono text-[10px] font-bold uppercase text-secondary">
+						{expedition.locale === 'id' ? 'DATA LIVE' : 'LIVE LOG'}
+					</span>
+				</div>
 				<div class="mt-4 grid grid-cols-7 gap-1.5">
 					{#each weekDays as d, i (i)}
 						<div
-							class="pw-mono border border-outline p-2 text-center text-xs {d.active
-								? i === 1
-									? 'bg-primary-tint font-bold'
-									: 'bg-accent font-bold text-on-accent'
-								: 'bg-surface text-on-surface-muted'}"
+							class="pw-mono border-2 p-2 text-center text-xs {d.isToday
+								? 'border-outline bg-primary font-bold text-on-primary shadow-[2px_2px_0px_#191919]'
+								: d.doneMins > 0
+									? 'border-outline bg-accent font-bold text-on-accent'
+									: 'border-outline-subtle bg-surface text-on-surface-muted'}"
 						>
-							<div>{d.day}</div>
-							<div class="mt-1 text-[10px]">{d.mins}</div>
+							<div class="text-[10px]">{d.day}</div>
+							<div class="mt-1 text-[10px]">{d.minsLabel}</div>
 						</div>
 					{/each}
 				</div>
+				<p class="pw-mono mt-3 text-[10px] uppercase text-on-surface-muted">
+					{expedition.locale === 'id'
+						? `Hari ini disorot Oranye (${expedition.state.profile.availableMinutes}m target) · Lime = misi selesai minggu ini.`
+						: `Today highlighted Orange (${expedition.state.profile.availableMinutes}m target) · Lime = completed minutes this week.`}
+				</p>
 			</div>
 
 			<div class="pw-card p-6">
 				<h2 class="pw-display border-b-2 border-outline pb-2 text-3xl text-on-surface">
-					06 // UPCOMING MILESTONES
+					06 // {expedition.locale === 'id' ? 'TONGGAK WAKTU' : 'UPCOMING MILESTONES'}
 				</h2>
 				<div class="mt-3 divide-y divide-outline-subtle text-xs">
 					<div class="flex items-center justify-between py-2.5">
@@ -382,7 +495,9 @@
 						<span class="pw-mono text-on-surface-muted">30 DEC</span>
 					</div>
 					<div class="flex items-center justify-between py-2.5">
-						<span class="font-bold">Finalist Announcement</span>
+						<span class="font-bold">
+							{expedition.locale === 'id' ? 'Pengumuman Finalis' : 'Finalist Announcement'}
+						</span>
 						<span class="pw-mono text-on-surface-muted">05 JAN</span>
 					</div>
 				</div>

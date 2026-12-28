@@ -20,6 +20,13 @@
 			.flatMap((country) => expedition.getCountryMissionChain(country.id))
 	);
 	let cityMissions = $derived(expedition.getCityMissions(selectedCityId));
+	let cityMissionItems = $derived(
+		cityMissions.map((m) => ({
+			m,
+			isDone: Boolean(expedition.state.completions[m.id]),
+			isOpen: expedition.isMissionUnlocked(m.id)
+		}))
+	);
 	let activeMission = $derived(
 		cityMissions.find(
 			(m) => !expedition.state.completions[m.id] && expedition.isMissionUnlocked(m.id)
@@ -60,7 +67,7 @@
 </script>
 
 <svelte:head>
-	<title>PathWise — The Living Atlas | My Journey</title>
+	<title>PathWise | The Living Atlas · My Journey</title>
 </svelte:head>
 
 <div class="space-y-10" bind:this={rootEl}>
@@ -112,13 +119,17 @@
 
 		<div class="relative z-10 flex gap-8">
 			<div class="border-l-2 border-outline pl-4">
-				<span class="pw-mono text-[11px] uppercase text-on-surface-muted">PROGRESS</span>
+				<span class="pw-mono text-[11px] uppercase text-on-surface-muted">
+					{expedition.locale === 'id' ? 'PROGRES' : 'PROGRESS'}
+				</span>
 				<div bind:this={progressEl} class="pw-display text-7xl leading-none text-on-surface">
 					{expedition.overallProgressPct}%
 				</div>
 			</div>
 			<div class="border-l-2 border-outline pl-4">
-				<span class="pw-mono text-[11px] uppercase text-on-surface-muted">CHECKPOINTS</span>
+				<span class="pw-mono text-[11px] uppercase text-on-surface-muted">
+					{expedition.locale === 'id' ? 'CHECKPOINT' : 'CHECKPOINTS'}
+				</span>
 				<div class="pw-display text-7xl leading-none text-secondary">
 					{String(expedition.completedCount).padStart(2, '0')}/{String(
 						expedition.totalMissionsCount
@@ -189,25 +200,40 @@
 					</div>
 
 					{#if cityMissions.length > 1}
-						<div class="mt-4 space-y-1.5 border-t border-outline-subtle pt-3">
+						<div class="mt-4 space-y-2 border-t border-outline-subtle pt-3">
 							<span class="pw-mono text-[10px] font-bold uppercase text-on-surface-muted">
-								MISSIONS AT THIS NODE ({cityMissions.length})
+								{expedition.locale === 'id' ? 'MISI DI KOTA INI' : 'MISSIONS AT THIS NODE'}
+								({cityMissions.length})
 							</span>
-							{#each cityMissions as m (m.id)}
+							{#each cityMissionItems as row (row.m.id)}
 								<a
-									href="/missions/{m.id}"
+									href="/missions/{row.m.id}"
 									onclick={() => audio.tap()}
-									class="flex items-center justify-between gap-2 border-2 border-outline bg-surface px-2.5 py-2 text-xs font-bold text-on-surface hover:bg-accent"
+									class="flex min-h-[44px] items-center justify-between gap-2 border-2 px-3 py-2 text-xs font-bold transition-colors {row.isDone
+										? 'border-outline bg-accent text-on-accent'
+										: row.isOpen
+											? 'border-outline bg-surface text-on-surface hover:bg-accent'
+											: 'border-dashed border-outline-subtle bg-surface-muted text-on-surface-muted hover:border-outline'}"
 								>
 									<span class="flex min-w-0 items-center gap-1.5">
-										{#if expedition.state.completions[m.id]}
+										{#if row.isDone}
 											<Check class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-										{:else if !expedition.isMissionUnlocked(m.id)}
+										{:else if !row.isOpen}
 											<Lock class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 										{/if}
-										<span class="truncate">{m.code}: {loc(m.title, expedition.locale)}</span>
+										<span class="truncate">
+											{row.m.code}: {loc(row.m.title, expedition.locale)}
+										</span>
 									</span>
-									<ArrowUpRight class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+									{#if !row.isOpen && !row.isDone}
+										<span
+											class="pw-mono shrink-0 border border-outline-subtle px-1.5 py-0.5 text-[9px] uppercase"
+										>
+											PREVIEW
+										</span>
+									{:else}
+										<ArrowUpRight class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+									{/if}
 								</a>
 							{/each}
 						</div>
@@ -220,7 +246,9 @@
 							onclick={() => audio.tap()}
 							class="pw-btn pw-btn-primary flex-1 justify-between text-xs"
 						>
-							<span>OPEN CHECKPOINT</span>
+							<span>
+								{expedition.locale === 'id' ? 'BUKA CHECKPOINT' : 'OPEN CHECKPOINT'}
+							</span>
 							<ArrowUpRight class="h-4 w-4" aria-hidden="true" />
 						</a>
 					</div>
@@ -301,7 +329,9 @@
 			class="pw-halftone-lime flex flex-col justify-between border-2 border-outline bg-surface-dark p-6 text-on-surface-dark lg:col-span-4"
 		>
 			<div>
-				<span data-sticker class="pw-sticker bg-accent text-on-accent">NEXT FRONTIER</span>
+				<span data-sticker class="pw-sticker bg-accent text-on-accent">
+					{expedition.locale === 'id' ? 'TARGET BERIKUTNYA' : 'NEXT FRONTIER'}
+				</span>
 				<h2 class="pw-display mt-4 text-6xl leading-none text-primary">
 					{loc(nextTarget.globalContext.cityLabel, expedition.locale).toUpperCase()}
 				</h2>
@@ -309,21 +339,27 @@
 					{nextTarget.globalContext.coordinates}
 				</p>
 				<p class="mt-4 text-xs leading-relaxed text-on-surface-dark">
-					Complete <strong>{loc(nextTarget.title, expedition.locale)}</strong> to earn +{nextTarget.points}
-					PTS and stamp <strong>{nextTarget.stampCode}</strong> into your Field Archive.
+					{#if expedition.locale === 'id'}
+						Selesaikan <strong>{loc(nextTarget.title, expedition.locale)}</strong> untuk meraih +{nextTarget.points}
+						PTS dan stempel <strong>{nextTarget.stampCode}</strong> ke Arsip Paspor kamu.
+					{:else}
+						Complete <strong>{loc(nextTarget.title, expedition.locale)}</strong> to earn +{nextTarget.points}
+						PTS and stamp <strong>{nextTarget.stampCode}</strong> into your Field Archive.
+					{/if}
 				</p>
 			</div>
 
 			<div class="mt-6 border-t border-outline-subtle/30 pt-4">
 				<span class="pw-mono block text-[11px] font-bold uppercase text-accent">
-					UNLOCKS: {nextTarget.stampTitle}
+					{expedition.locale === 'id' ? 'MEMBUKA STEMPEL:' : 'UNLOCKS:'}
+					{nextTarget.stampTitle}
 				</span>
 				<a
 					href="/missions/{nextTarget.id}"
 					onclick={() => audio.tap()}
 					class="pw-btn pw-btn-primary mt-3 w-full text-xs"
 				>
-					<span>LAUNCH MISSION</span>
+					<span>{expedition.locale === 'id' ? 'MULAI MISI' : 'LAUNCH MISSION'}</span>
 					<ArrowUpRight class="h-4 w-4" aria-hidden="true" />
 				</a>
 			</div>

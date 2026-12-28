@@ -85,7 +85,7 @@
 </script>
 
 <svelte:head>
-	<title>PathWise — Welcome & Expedition Onboarding</title>
+	<title>PathWise | Welcome & Expedition Onboarding</title>
 </svelte:head>
 
 <div class="flex min-h-screen flex-col bg-surface text-on-surface" bind:this={rootEl}>
@@ -120,13 +120,23 @@
 				</span>
 
 				<h1 class="pw-display-xl text-on-surface">
-					EVERY SKILL STARTS<br />
-					<span
-						data-hero-highlight
-						class="inline-block border-2 border-outline bg-surface-dark px-3 text-primary shadow-[5px_5px_0px_#FF5938]"
-					>
-						SOMEWHERE.
-					</span>
+					{#if expedition.locale === 'id'}
+						SETIAP SKILL DIMULAI<br />
+						<span
+							data-hero-highlight
+							class="inline-block border-2 border-outline bg-surface-dark px-3 text-primary shadow-[5px_5px_0px_#FF5938]"
+						>
+							DARI SATU LANGKAH.
+						</span>
+					{:else}
+						EVERY SKILL STARTS<br />
+						<span
+							data-hero-highlight
+							class="inline-block border-2 border-outline bg-surface-dark px-3 text-primary shadow-[5px_5px_0px_#FF5938]"
+						>
+							SOMEWHERE.
+						</span>
+					{/if}
 				</h1>
 
 				<p class="max-w-xl text-sm leading-relaxed text-on-surface-muted">
@@ -135,7 +145,11 @@
 
 				<form onsubmit={handleSubmit} class="pw-card-shadow space-y-5 p-6" novalidate>
 					<div class="border-b-2 border-outline pb-2">
-						<h2 class="pw-display text-2xl text-on-surface">CREATE EXPLORER CREDENTIAL</h2>
+						<h2 class="pw-display text-2xl text-on-surface">
+							{expedition.locale === 'id'
+								? 'BUAT KREDENSIAL EXPLORER'
+								: 'CREATE EXPLORER CREDENTIAL'}
+						</h2>
 					</div>
 
 					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -149,6 +163,7 @@
 							<input
 								id="displayName"
 								type="text"
+								autocomplete="name"
 								bind:value={displayName}
 								placeholder={expedition.dict.onboarding.namePlaceholder}
 								class="pw-input mt-1.5"
@@ -162,6 +177,7 @@
 							<input
 								id="school"
 								type="text"
+								autocomplete="organization"
 								bind:value={school}
 								placeholder={expedition.dict.onboarding.schoolPlaceholder}
 								class="pw-input mt-1.5"
@@ -281,7 +297,7 @@
 		<div
 			class="pw-mono mx-auto flex max-w-[1600px] items-center justify-between px-4 py-4 text-xs uppercase text-on-surface-muted md:px-12"
 		>
-			<span>PATHWISE — LANGKAH DUNIA // ONBOARDING</span>
+			<span>PATHWISE | LANGKAH DUNIA // ONBOARDING</span>
 			<span>EVERY SKILL STARTS SOMEWHERE.</span>
 		</div>
 	</footer>

@@ -1,9 +1,18 @@
 import { CULTURAL_CARDS } from '#lib/data/cultural-cards';
-import { getCitiesByCountry, getCityById } from '#lib/data/geography';
-import { MISSIONS, getMissionById } from '#lib/data/missions';
+import { getCitiesByCountry } from '#lib/data/geography';
+import { MISSIONS } from '#lib/data/missions';
 import { SEED_TEAMS } from '#lib/data/teams';
 import { getDict } from '#lib/i18n';
 import { rankMissions } from '#lib/scoring/adaptive-journey';
+import {
+	checkCityUnlocked,
+	checkMissionUnlocked,
+	evaluateClaimEligibility,
+	findPrerequisiteMission,
+	getCityMissionsList,
+	getCountryMissionChainList,
+	getMaxTotalPoints
+} from '#lib/scoring/progression';
 import {
 	createDemoState,
 	createFreshState,
@@ -66,6 +75,10 @@ class ExpeditionStore {
 
 	get totalPoints(): number {
 		return this.completionsList.reduce((sum, item) => sum + item.pointsAwarded, 0);
+	}
+
+	get maxTotalPoints(): number {
+		return getMaxTotalPoints(MISSIONS);
 	}
 
 	get completedCount(): number {
@@ -148,50 +161,27 @@ class ExpeditionStore {
 	}
 
 	getCityMissions(cityId: CityId): Mission[] {
-		return MISSIONS.filter((mission) => mission.globalContext.cityId === cityId).sort(
-			(a, b) => a.order - b.order
-		);
+		return getCityMissionsList(MISSIONS, cityId);
 	}
 
 	getCountryMissions(countryId: CountryId): Mission[] {
-		return getCitiesByCountry(countryId).flatMap((city) => this.getCityMissions(city.id));
+		return getCountryMissionChainList(MISSIONS, countryId);
 	}
 
 	getCountryMissionChain(countryId: CountryId): Mission[] {
-		return this.getCountryMissions(countryId);
+		return getCountryMissionChainList(MISSIONS, countryId);
 	}
 
 	getPrerequisiteMission(missionId: string): Mission | undefined {
-		const mission = getMissionById(missionId);
-		if (!mission) return undefined;
-		const chain = this.getCountryMissionChain(mission.countryId);
-		const idx = chain.findIndex((item) => item.id === missionId);
-		if (idx <= 0) return undefined;
-		for (let i = idx - 1; i >= 0; i -= 1) {
-			if (!this.state.completions[chain[i].id]) return chain[i];
-		}
-		return undefined;
+		return findPrerequisiteMission(MISSIONS, this.state.completions, missionId);
 	}
 
 	isCityUnlocked(cityId: CityId): boolean {
-		const city = getCityById(cityId);
-		if (!city) return false;
-		const previousCities = getCitiesByCountry(city.countryId).filter(
-			(item) => item.order < city.order
-		);
-		return previousCities.every((prev) =>
-			this.getCityMissions(prev.id).every((mission) => Boolean(this.state.completions[mission.id]))
-		);
+		return checkCityUnlocked(MISSIONS, this.state.completions, cityId);
 	}
 
 	isMissionUnlocked(missionId: string): boolean {
-		const mission = getMissionById(missionId);
-		if (!mission) return false;
-		if (this.state.completions[missionId]) return true;
-		const chain = this.getCountryMissionChain(mission.countryId);
-		const idx = chain.findIndex((item) => item.id === missionId);
-		if (idx < 0) return false;
-		return chain.slice(0, idx).every((prev) => Boolean(this.state.completions[prev.id]));
+		return checkMissionUnlocked(MISSIONS, this.state.completions, missionId);
 	}
 
 	getCityProgress(cityId: CityId) {
@@ -297,14 +287,8 @@ class ExpeditionStore {
 		reflectionNote: string,
 		artifactNote: string
 	): { awarded: boolean; points: number } {
-		if (this.state.completions[missionId]) {
-			return { awarded: false, points: 0 };
-		}
-		const mission = getMissionById(missionId);
-		if (!mission) {
-			return { awarded: false, points: 0 };
-		}
-		if (!this.isMissionUnlocked(missionId)) {
+		const check = evaluateClaimEligibility(MISSIONS, this.state.completions, missionId);
+		if (!check.eligible) {
 			return { awarded: false, points: 0 };
 		}
 		this.state.completions = {
@@ -312,14 +296,14 @@ class ExpeditionStore {
 			[missionId]: {
 				missionId,
 				completedAt: new Date().toISOString(),
-				pointsAwarded: mission.points,
+				pointsAwarded: check.points,
 				reflectionNote: reflectionNote.trim(),
 				artifactNote: artifactNote.trim(),
 				miniQuestPassed: true
 			}
 		};
 		this.persist();
-		return { awarded: true, points: mission.points };
+		return { awarded: true, points: check.points };
 	}
 
 	joinTeamById(teamId: string) {

@@ -1,56 +1,24 @@
-# sv
+# PathWise Web Application (`apps/web`)
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+Aplikasi utama **PathWise: Langkah Dunia** (_The Unconventional Atlas_) dibangun menggunakan **SvelteKit + Svelte 5 (Runes) + TypeScript + Tailwind CSS v4**.
 
-## Creating a project
+Untuk gambaran lengkap proyek, struktur repository, dan proposal final _IDN International Festival 2026_, lihat [README utama di root repository](../../README.md).
 
-If you're seeing this, you've probably already done this step. Congrats!
+## Quick Start
 
-```sh
-# create a new project
-npx sv create my-app
+```bash
+bun install
+bun run dev
 ```
 
-To recreate this project with the same configuration:
+## Scripts
 
-```sh
-# recreate this project
-bun x sv@1.12.1 create --template minimal --types ts --add prettier eslint --install bun PathWise
-```
-
-## Adding features
-
-Add features to your project with `sv add`:
-
-```sh
-npx sv add
-```
-
-For example, to add Tailwind CSS:
-
-```sh
-npx sv add tailwindcss
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+| Perintah          | Keterangan                                                                             |
+| :---------------- | :------------------------------------------------------------------------------------- |
+| `bun run dev`     | Menjalankan dev server lokal di `http://localhost:5173`                                |
+| `bun run test`    | Menjalankan 8 automated unit test (`adaptive-journey.test.ts` & `progression.test.ts`) |
+| `bun run check`   | Menjalankan `svelte-kit sync` & `svelte-check`                                         |
+| `bun run lint`    | Menjalankan pemeriksaan format `prettier` dan `eslint`                                 |
+| `bun run format`  | Memformat seluruh kode menggunakan Prettier                                            |
+| `bun run build`   | Membangun bundle produksi SvelteKit                                                    |
+| `bun run preview` | Menjalankan pratinjau hasil build produksi                                             |

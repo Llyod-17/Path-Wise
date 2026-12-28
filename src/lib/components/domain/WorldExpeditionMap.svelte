@@ -15,6 +15,8 @@
 	let { selectedCityId, onSelectCity }: Props = $props();
 	let svgOverlayEl = $state<SVGSVGElement | null>(null);
 
+	type LabelDir = 'left' | 'right' | 'top' | 'bottom';
+
 	interface MapPinNode {
 		num: string;
 		cityId: GlobalContext['cityId'];
@@ -22,78 +24,143 @@
 		labelEn: string;
 		leftPct: number;
 		topPct: number;
+		labelDir: LabelDir;
 	}
 
 	const pins: MapPinNode[] = [
-		{ num: '01', cityId: 'london', labelId: 'LONDON', labelEn: 'LONDON', leftPct: 44, topPct: 36 },
+		{
+			num: '01',
+			cityId: 'london',
+			labelId: 'LONDON',
+			labelEn: 'LONDON',
+			leftPct: 44,
+			topPct: 38,
+			labelDir: 'left'
+		},
 		{
 			num: '02',
 			cityId: 'manchester',
 			labelId: 'MANCHESTER',
 			labelEn: 'MANCHESTER',
-			leftPct: 42,
-			topPct: 27
+			leftPct: 41,
+			topPct: 27,
+			labelDir: 'left'
 		},
 		{
 			num: '03',
 			cityId: 'copenhagen',
-			labelId: 'COPENHAGEN',
+			labelId: 'KOPENHAGEN',
 			labelEn: 'COPENHAGEN',
-			leftPct: 52,
-			topPct: 29
+			leftPct: 53,
+			topPct: 31,
+			labelDir: 'right'
 		},
-		{ num: '04', cityId: 'aarhus', labelId: 'AARHUS', labelEn: 'AARHUS', leftPct: 50, topPct: 20 },
+		{
+			num: '04',
+			cityId: 'aarhus',
+			labelId: 'AARHUS',
+			labelEn: 'AARHUS',
+			leftPct: 50,
+			topPct: 20,
+			labelDir: 'top'
+		},
 		{
 			num: '05',
 			cityId: 'global',
 			labelId: 'GLOBAL YEN',
 			labelEn: 'GLOBAL YEN',
-			leftPct: 54,
-			topPct: 62
+			leftPct: 52,
+			topPct: 63,
+			labelDir: 'bottom'
 		},
 		{
 			num: '06',
 			cityId: 'singapore',
-			labelId: 'SINGAPORE',
+			labelId: 'SINGAPURA',
 			labelEn: 'SINGAPORE',
-			leftPct: 73,
-			topPct: 67
+			leftPct: 72,
+			topPct: 68,
+			labelDir: 'bottom'
 		},
-		{ num: '07', cityId: 'seoul', labelId: 'SEOUL', labelEn: 'SEOUL', leftPct: 73, topPct: 40 },
-		{ num: '08', cityId: 'busan', labelId: 'BUSAN', labelEn: 'BUSAN', leftPct: 79, topPct: 47 },
-		{ num: '09', cityId: 'tokyo', labelId: 'TOKYO', labelEn: 'TOKYO', leftPct: 87, topPct: 50 },
-		{ num: '10', cityId: 'osaka', labelId: 'OSAKA', labelEn: 'OSAKA', leftPct: 80, topPct: 53 }
+		{
+			num: '07',
+			cityId: 'seoul',
+			labelId: 'SEOUL',
+			labelEn: 'SEOUL',
+			leftPct: 73,
+			topPct: 38,
+			labelDir: 'left'
+		},
+		{
+			num: '08',
+			cityId: 'busan',
+			labelId: 'BUSAN',
+			labelEn: 'BUSAN',
+			leftPct: 76,
+			topPct: 48,
+			labelDir: 'left'
+		},
+		{
+			num: '09',
+			cityId: 'tokyo',
+			labelId: 'TOKYO',
+			labelEn: 'TOKYO',
+			leftPct: 87,
+			topPct: 45,
+			labelDir: 'top'
+		},
+		{
+			num: '10',
+			cityId: 'osaka',
+			labelId: 'OSAKA',
+			labelEn: 'OSAKA',
+			leftPct: 83,
+			topPct: 55,
+			labelDir: 'bottom'
+		}
 	];
 
-	function curvePath(from: MapPinNode, to: MapPinNode): string {
+	function pinById(cityId: GlobalContext['cityId']): MapPinNode {
+		return pins.find((p) => p.cityId === cityId) ?? pins[0];
+	}
+
+	function curvePath(from: MapPinNode, to: MapPinNode, lift = 22): string {
 		const x1 = from.leftPct * 10;
 		const y1 = from.topPct * 6.4;
 		const x2 = to.leftPct * 10;
 		const y2 = to.topPct * 6.4;
 		const mx = (x1 + x2) / 2;
-		const my = (y1 + y2) / 2 - 24;
+		const my = (y1 + y2) / 2 - lift;
 		return `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`;
 	}
 
-	// Sequential corridor arcs across all city checkpoints
-	const corridorChain: Array<GlobalContext['cityId']> = [
-		'london',
-		'manchester',
-		'copenhagen',
-		'aarhus',
-		'global',
-		'singapore',
-		'seoul',
-		'busan',
-		'tokyo',
-		'osaka'
+	// Sequential intra-country progression routes matching expedition.svelte.ts unlock rules
+	const countryPairs: Array<[GlobalContext['cityId'], GlobalContext['cityId']]> = [
+		['london', 'manchester'],
+		['copenhagen', 'aarhus'],
+		['seoul', 'busan'],
+		['tokyo', 'osaka']
 	];
-	const corridorSegments = corridorChain.slice(1).map((to, idx) => {
-		const from = corridorChain[idx];
-		const fromPin = pins.find((pin) => pin.cityId === from) ?? pins[0];
-		const toPin = pins.find((pin) => pin.cityId === to) ?? pins[0];
-		return { from, to, d: curvePath(fromPin, toPin) };
-	});
+
+	// Faint intercontinental YEN network bridges (non-blocking visual links across hubs)
+	const networkBridges: Array<[GlobalContext['cityId'], GlobalContext['cityId']]> = [
+		['london', 'copenhagen'],
+		['copenhagen', 'global'],
+		['global', 'singapore'],
+		['singapore', 'seoul'],
+		['seoul', 'tokyo']
+	];
+
+	const bridgePaths = networkBridges.map(([fromId, toId]) => ({
+		id: `${fromId}-${toId}`,
+		d: curvePath(pinById(fromId), pinById(toId), 30)
+	}));
+
+	const countryCorridors = countryPairs.map(([fromId, toId]) => ({
+		from: fromId,
+		to: toId,
+		d: curvePath(pinById(fromId), pinById(toId), 16)
+	}));
 
 	function cityStats(cityId: GlobalContext['cityId']) {
 		const related = expedition.getCityMissions(cityId);
@@ -115,21 +182,18 @@
 		}))
 	);
 
-	// Live progress-reactive route segments: cleared (Lime/Ink), active frontier (Orange marching dash), locked (muted Ink)
-	let liveSegments = $derived(
-		corridorSegments.map((seg, idx) => {
+	let selectedPin = $derived(enrichedPins.find((p) => p.selected) ?? enrichedPins[0]);
+
+	// Country routes reflect real progression: cleared (Signal Lime), active (Orange dash), locked (muted Ink)
+	let liveCountrySegments = $derived(
+		countryCorridors.map((seg) => {
 			const fromStats = cityStats(seg.from);
 			const toStats = cityStats(seg.to);
 			const touchesSelected = seg.from === selectedCityId || seg.to === selectedCityId;
 			let state: 'cleared' | 'active' | 'locked' = 'locked';
 			if (fromStats.allCleared && toStats.allCleared) {
 				state = 'cleared';
-			} else if (
-				fromStats.started ||
-				toStats.started ||
-				touchesSelected ||
-				(expedition.completedCount === 0 && idx === 0)
-			) {
+			} else if (fromStats.allCleared || toStats.unlocked || touchesSelected || fromStats.started) {
 				state = 'active';
 			}
 			return { ...seg, state };
@@ -137,6 +201,13 @@
 	);
 
 	let clearedNodesCount = $derived(enrichedPins.filter((p) => p.stats.allCleared).length);
+
+	function labelPositionClass(dir: LabelDir): string {
+		if (dir === 'left') return 'right-full top-1/2 mr-1.5 -translate-y-1/2';
+		if (dir === 'right') return 'left-full top-1/2 ml-1.5 -translate-y-1/2';
+		if (dir === 'top') return 'bottom-full left-1/2 mb-1.5 -translate-x-1/2';
+		return 'top-full left-1/2 mt-1.5 -translate-x-1/2';
+	}
 
 	function selectNode(cityId: GlobalContext['cityId']) {
 		audio.pin();
@@ -146,19 +217,24 @@
 	onMount(() => {
 		if (!svgOverlayEl) return;
 		const paths = svgOverlayEl.querySelectorAll<SVGPathElement>('[data-route-path]');
-		animateSvgPaths(paths, { duration: 0.95, stagger: 0.14, delay: 0.08 });
+		animateSvgPaths(paths, { duration: 0.9, stagger: 0.14, delay: 0.08 });
 	});
 </script>
 
-<!-- 03 // THE LIVING ATLAS CANVAS (EXPERIMENTAL CARTOGRAPHY + PROGRESS-DRIVEN ROUTE LINE) -->
+<!-- 03 // THE LIVING ATLAS CANVAS (EXPERIMENTAL CARTOGRAPHY + COUNTRY-SCOPED ROUTES) -->
 <div
 	class="pw-crop-frame pw-halftone pw-riso-hover border-2 border-outline bg-surface-card p-3 shadow-[6px_6px_0px_#191919] sm:p-4"
 >
 	<div
 		class="pw-mono flex flex-wrap items-center justify-between gap-2 border-b-2 border-outline bg-surface-card px-2 py-2 text-[11px] font-bold uppercase"
 	>
-		<span>LIVING ATLAS PLATE 01 // {clearedNodesCount}/{pins.length} NODES CLEARED</span>
-		<span class="text-secondary">SELECT ANY CHECKPOINT PIN</span>
+		<span>
+			LIVING ATLAS PLATE 01 // {clearedNodesCount}/{pins.length}
+			{expedition.locale === 'id' ? 'KOTA TUNTAS' : 'NODES CLEARED'}
+		</span>
+		<span class="text-secondary">
+			{expedition.locale === 'id' ? 'PILIH PIN KOTA' : 'SELECT ANY CHECKPOINT PIN'}
+		</span>
 	</div>
 
 	<div class="relative mt-3 overflow-hidden border-2 border-outline bg-surface">
@@ -179,27 +255,38 @@
 			aria-hidden="true"
 			class="pointer-events-none absolute inset-0 h-full w-full"
 		>
-			{#each liveSegments as seg, idx (idx)}
+			<!-- Subtle Intercontinental YEN Network Arcs -->
+			{#each bridgePaths as bridge (bridge.id)}
+				<path
+					d={bridge.d}
+					fill="none"
+					stroke="#191919"
+					stroke-width="1.6"
+					stroke-dasharray="4 8"
+					opacity="0.28"
+				/>
+			{/each}
+
+			<!-- Country Progression Corridors -->
+			{#each liveCountrySegments as seg (`${seg.from}-${seg.to}`)}
 				{#if seg.state === 'cleared'}
-					<!-- Cleared Route: Ink Casing + Bold Signal Lime Core -->
-					<path d={seg.d} fill="none" stroke="#191919" stroke-width="7.5" stroke-linecap="round" />
+					<path d={seg.d} fill="none" stroke="#191919" stroke-width="8" stroke-linecap="round" />
 					<path
 						data-route-path
 						d={seg.d}
 						fill="none"
 						stroke="#D8F36A"
-						stroke-width="4"
+						stroke-width="4.5"
 						stroke-linecap="round"
 					/>
 				{:else if seg.state === 'active'}
-					<!-- Active Frontier Route: Bold Animated Expedition Orange Marching Ants -->
 					<path
 						d={seg.d}
 						fill="none"
 						stroke="#191919"
-						stroke-width="6"
-						stroke-dasharray="10 7"
-						opacity="0.55"
+						stroke-width="6.5"
+						stroke-dasharray="9 6"
+						opacity="0.65"
 					/>
 					<path
 						data-route-path
@@ -207,45 +294,91 @@
 						fill="none"
 						stroke="#FF5938"
 						stroke-width="4"
-						stroke-dasharray="10 7"
+						stroke-dasharray="9 6"
 						stroke-linecap="round"
 						class="pw-route-active-dash"
 					/>
 				{:else}
-					<!-- Uncharted / Locked Route: Subtle Dashed Archival Ink -->
 					<path
 						data-route-path
 						d={seg.d}
 						fill="none"
 						stroke="#191919"
-						stroke-width="2.5"
-						stroke-dasharray="6 8"
-						opacity="0.4"
+						stroke-width="3"
+						stroke-dasharray="5 6"
+						opacity="0.5"
 					/>
 				{/if}
 			{/each}
 		</svg>
 
+		<!-- Anti-Collision Numbered Waypoint Markers + Directional Callout Labels -->
 		{#each enrichedPins as pin (pin.cityId)}
-			<button
-				type="button"
-				onclick={() => selectNode(pin.cityId)}
-				aria-pressed={pin.selected}
+			<div
 				style="left: {pin.leftPct}%; top: {pin.topPct}%;"
-				class="pw-mono absolute inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 border-2 border-outline px-2 py-0.5 text-[10px] font-bold uppercase whitespace-nowrap shadow-[2px_2px_0px_#191919] transition-transform hover:scale-105 sm:text-[11px] {pin.selected
-					? 'pw-pin-active z-20 scale-110 bg-primary text-on-primary'
-					: pin.stats.started
-						? 'z-10 bg-accent text-on-accent'
-						: 'z-10 bg-surface-card text-on-surface hover:bg-accent'}"
+				class="absolute -translate-x-1/2 -translate-y-1/2 {pin.selected
+					? 'z-30'
+					: 'z-10 hover:z-20'}"
 			>
-				{#if pin.stats.allCleared}
-					<Check class="h-3 w-3 shrink-0" aria-hidden="true" />
-				{:else if !pin.stats.unlocked}
-					<Lock class="h-2.5 w-2.5 shrink-0 opacity-70" aria-hidden="true" />
-				{/if}
-				<span>{pin.num} {pin.labelEn}</span>
-			</button>
+				<button
+					type="button"
+					onclick={() => selectNode(pin.cityId)}
+					aria-pressed={pin.selected}
+					aria-label={`${pin.num} ${loc({ id: pin.labelId, en: pin.labelEn }, expedition.locale)} (${pin.stats.completed}/${pin.stats.total})`}
+					class="pw-mono relative inline-flex h-7 w-7 items-center justify-center border-2 border-outline text-[10px] font-bold shadow-[2px_2px_0px_#191919] transition-transform hover:scale-110 sm:h-8 sm:w-8 sm:text-[11px] {pin.selected
+						? 'pw-pin-active scale-110 bg-primary text-on-primary'
+						: pin.stats.allCleared
+							? 'bg-accent text-on-accent'
+							: pin.stats.started
+								? 'bg-accent text-on-accent'
+								: !pin.stats.unlocked
+									? 'bg-surface-muted text-on-surface-muted'
+									: 'bg-surface-card text-on-surface hover:bg-accent'}"
+				>
+					{#if pin.stats.allCleared}
+						<Check class="h-3.5 w-3.5" aria-hidden="true" />
+					{:else if !pin.stats.unlocked}
+						<Lock class="h-3 w-3" aria-hidden="true" />
+					{:else}
+						<span>{pin.num}</span>
+					{/if}
+				</button>
+
+				<!-- Directional Callout Pill (Zero Overlap on Desktop) -->
+				<button
+					type="button"
+					tabindex="-1"
+					onclick={() => selectNode(pin.cityId)}
+					class="pw-mono absolute hidden items-center gap-1 border-2 border-outline px-1.5 py-0.5 text-[10px] leading-none font-bold uppercase whitespace-nowrap shadow-[2px_2px_0px_#191919] transition-colors sm:inline-flex {labelPositionClass(
+						pin.labelDir
+					)} {pin.selected
+						? 'bg-surface-dark text-accent'
+						: pin.stats.started
+							? 'bg-accent text-on-accent'
+							: !pin.stats.unlocked
+								? 'bg-surface text-on-surface-muted'
+								: 'bg-surface-card text-on-surface hover:bg-accent'}"
+				>
+					<span>{loc({ id: pin.labelId, en: pin.labelEn }, expedition.locale)}</span>
+				</button>
+			</div>
 		{/each}
+
+		<!-- Mobile Active Pin HUD Callout (prevents label overlap on small screens) -->
+		<div
+			class="pw-mono absolute right-2 bottom-2 left-2 z-20 flex items-center justify-between border-2 border-outline bg-surface-dark px-3 py-1.5 text-[11px] font-bold uppercase text-on-surface-dark sm:hidden"
+		>
+			<span class="text-accent">
+				{selectedPin.num} // {loc(
+					{ id: selectedPin.labelId, en: selectedPin.labelEn },
+					expedition.locale
+				)}
+			</span>
+			<span>
+				{selectedPin.stats.completed}/{selectedPin.stats.total}
+				{expedition.dict.common.missions}
+			</span>
+		</div>
 	</div>
 
 	<!-- Route State Legend + Quick Node Switcher -->
@@ -255,20 +388,20 @@
 		<div class="pw-mono flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase">
 			<span class="inline-flex items-center gap-1.5">
 				<span class="inline-block h-2.5 w-5 border border-outline bg-accent"></span>
-				CLEARED ROUTE
+				{expedition.locale === 'id' ? 'RUTE TUNTAS' : 'CLEARED ROUTE'}
 			</span>
 			<span class="inline-flex items-center gap-1.5">
 				<span class="inline-block h-2.5 w-5 border border-outline bg-primary"></span>
-				ACTIVE FRONTIER
+				{expedition.locale === 'id' ? 'KORIDOR AKTIF' : 'ACTIVE CORRIDOR'}
 			</span>
 			<span class="inline-flex items-center gap-1.5 text-on-surface-muted">
 				<span class="inline-block h-0.5 w-5 border-t-2 border-dashed border-outline"></span>
-				LOCKED
+				{expedition.locale === 'id' ? 'TERKUNCI' : 'LOCKED'}
 			</span>
 		</div>
 
-		<span class="pw-mono text-[10px] uppercase text-secondary">
-			{expedition.overallProgressPct}% CORRIDOR MAPPED
+		<span class="pw-mono text-[10px] font-bold uppercase text-secondary">
+			{expedition.overallProgressPct}% {expedition.locale === 'id' ? 'TERPETAKAN' : 'MAPPED'}
 		</span>
 	</div>
 
@@ -278,15 +411,24 @@
 				type="button"
 				onclick={() => selectNode(pin.cityId)}
 				aria-pressed={pin.selected}
-				class="pw-mono min-h-[38px] border-2 border-outline px-2.5 py-1 text-[11px] font-bold uppercase transition-colors {pin.selected
+				class="pw-mono inline-flex min-h-[44px] items-center gap-1.5 border-2 border-outline px-3 py-1.5 text-[11px] font-bold uppercase transition-colors {pin.selected
 					? 'bg-primary text-on-primary shadow-[2px_2px_0px_#191919]'
 					: pin.stats.started
 						? 'bg-accent text-on-accent'
-						: 'bg-surface text-on-surface hover:bg-surface-muted'}"
+						: !pin.stats.unlocked
+							? 'border-dashed bg-surface text-on-surface-muted hover:bg-surface-muted'
+							: 'bg-surface-card text-on-surface hover:bg-surface-muted'}"
 			>
-				{pin.num}
-				{loc({ id: pin.labelId, en: pin.labelEn }, expedition.locale)} ({pin.stats.completed}/{pin
-					.stats.total})
+				{#if pin.stats.allCleared}
+					<Check class="h-3 w-3 shrink-0" aria-hidden="true" />
+				{:else if !pin.stats.unlocked}
+					<Lock class="h-3 w-3 shrink-0" aria-hidden="true" />
+				{/if}
+				<span>
+					{pin.num}
+					{loc({ id: pin.labelId, en: pin.labelEn }, expedition.locale)} ({pin.stats.completed}/{pin
+						.stats.total})
+				</span>
 			</button>
 		{/each}
 	</div>

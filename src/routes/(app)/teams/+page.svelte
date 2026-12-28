@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getMissionById } from '#lib/data/missions';
 	import { loc } from '#lib/i18n';
 	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
@@ -12,6 +13,49 @@
 	let joinCode = $state('');
 	let codeError = $state('');
 	let copiedCode = $state('');
+
+	let communityDispatches = $derived.by(() => {
+		const userDispatches = expedition.completionsList.slice(0, 3).map((comp) => {
+			const mission = getMissionById(comp.missionId);
+			return {
+				id: `user-${comp.missionId}`,
+				author: expedition.state.profile.displayName || 'Explorer',
+				missionTitle: mission ? loc(mission.title, expedition.locale) : comp.missionId,
+				points: comp.pointsAwarded,
+				isCurrentUser: true
+			};
+		});
+
+		const seedDispatches = [
+			{
+				id: 'seed-1',
+				author: 'Tariq Rahman',
+				missionTitle:
+					expedition.locale === 'id'
+						? 'Bangun Halaman Profil Pertamamu'
+						: 'Build Your First Profile',
+				points: 100,
+				isCurrentUser: false
+			},
+			{
+				id: 'seed-2',
+				author: 'Alya Putri',
+				missionTitle:
+					expedition.locale === 'id' ? 'Kartu Pertukaran Budaya' : 'Culture Exchange Card',
+				points: 150,
+				isCurrentUser: false
+			},
+			{
+				id: 'seed-3',
+				author: 'Salsabila N.',
+				missionTitle: expedition.locale === 'id' ? 'Aksi Hijau Kecil' : 'Small Green Action',
+				points: 100,
+				isCurrentUser: false
+			}
+		];
+
+		return [...userDispatches, ...seedDispatches].slice(0, 3);
+	});
 
 	function handleJoinCode(e: SubmitEvent) {
 		e.preventDefault();
@@ -53,7 +97,7 @@
 </script>
 
 <svelte:head>
-	<title>PathWise — Teams & Leaderboard</title>
+	<title>PathWise | Teams & Leaderboard</title>
 </svelte:head>
 
 <div class="space-y-8" bind:this={rootEl}>
@@ -74,16 +118,28 @@
 				YEN CREW STANDINGS // 05
 			</span>
 			<h1 class="pw-display-xl mt-3 text-on-surface">
-				NO EXPLORER MOVES
-				<span
-					data-hero-highlight
-					class="inline-block border-2 border-outline bg-surface-dark px-3 text-primary shadow-[5px_5px_0px_#FF5938]"
-				>
-					ALONE.
-				</span>
+				{#if expedition.locale === 'id'}
+					TAK ADA PENJELAJAH YANG MELANGKAH
+					<span
+						data-hero-highlight
+						class="inline-block border-2 border-outline bg-surface-dark px-3 text-primary shadow-[5px_5px_0px_#FF5938]"
+					>
+						SENDIRI.
+					</span>
+				{:else}
+					NO EXPLORER MOVES
+					<span
+						data-hero-highlight
+						class="inline-block border-2 border-outline bg-surface-dark px-3 text-primary shadow-[5px_5px_0px_#FF5938]"
+					>
+						ALONE.
+					</span>
+				{/if}
 			</h1>
 			<p class="mt-2 text-sm font-bold text-on-surface-muted">
-				Build together. Learn together. Leave a mark.
+				{expedition.locale === 'id'
+					? 'Bangun bersama. Belajar bersama. Tinggalkan dampak.'
+					: 'Build together. Learn together. Leave a mark.'}
 			</p>
 		</div>
 
@@ -242,11 +298,17 @@
 									type="button"
 									onclick={() => handleJoinTeam(team.id, team.name)}
 									disabled={team.hasCurrentUser}
-									class="pw-btn min-h-[36px] px-3 py-1 text-xs {team.hasCurrentUser
+									class="pw-btn min-h-[44px] px-3.5 py-1.5 text-xs {team.hasCurrentUser
 										? 'pw-btn-lime'
 										: 'pw-btn-primary'}"
 								>
-									{team.hasCurrentUser ? 'ACTIVE CREW' : 'JOIN CREW'}
+									{team.hasCurrentUser
+										? expedition.locale === 'id'
+											? 'KRU AKTIF'
+											: 'ACTIVE CREW'
+										: expedition.locale === 'id'
+											? 'GABUNG KRU'
+											: 'JOIN CREW'}
 								</button>
 							</div>
 						</div>
@@ -302,31 +364,32 @@
 		</div>
 	</section>
 
-	<!-- 04 // RECENT COMMUNITY DISPATCHES DARK BAND (1:1 STITCH) -->
+	<!-- 04 // RECENT COMMUNITY DISPATCHES DARK BAND (LIVE USER + YEN NETWORK) -->
 	<section class="border-2 border-outline bg-surface-dark p-6 text-on-surface-dark">
 		<h2 class="pw-display border-b border-outline-subtle/30 pb-3 text-4xl text-on-surface-dark">
-			04 // RECENT COMMUNITY DISPATCHES
+			04 // {expedition.locale === 'id' ? 'KABAR KOMUNITAS TERBARU' : 'RECENT COMMUNITY DISPATCHES'}
 		</h2>
 		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-			<div class="border border-outline-subtle/40 p-4">
-				<span class="pw-mono text-[11px] uppercase text-accent">VERIFIED · YEN NETWORK</span>
-				<p class="mt-2 text-xs leading-relaxed text-on-surface-dark">
-					<strong>Tariq Rahman</strong> completed <em>Build Your First Profile</em> (+100 PTS).
-				</p>
-			</div>
-			<div class="border border-outline-subtle/40 p-4">
-				<span class="pw-mono text-[11px] uppercase text-accent">VERIFIED · YEN NETWORK</span>
-				<p class="mt-2 text-xs leading-relaxed text-on-surface-dark">
-					<strong>Alya Putri</strong> shared bilingual expressions for
-					<em>Culture Exchange Card</em> (+150 PTS).
-				</p>
-			</div>
-			<div class="border border-outline-subtle/40 p-4">
-				<span class="pw-mono text-[11px] uppercase text-accent">VERIFIED · YEN NETWORK</span>
-				<p class="mt-2 text-xs leading-relaxed text-on-surface-dark">
-					<strong>Salsabila N.</strong> published field notes for <em>Small Green Action</em> (+100 PTS).
-				</p>
-			</div>
+			{#each communityDispatches as dispatch (dispatch.id)}
+				<div
+					class="border p-4 {dispatch.isCurrentUser
+						? 'border-accent bg-accent/10'
+						: 'border-outline-subtle/40'}"
+				>
+					<span class="pw-mono text-[11px] font-bold uppercase text-accent">
+						{dispatch.isCurrentUser
+							? expedition.locale === 'id'
+								? 'TERVERIFIKASI · KONTRIBUSIMU'
+								: 'VERIFIED · YOUR DISPATCH'
+							: 'VERIFIED · YEN NETWORK'}
+					</span>
+					<p class="mt-2 text-xs leading-relaxed text-on-surface-dark">
+						<strong>{dispatch.author}</strong>
+						{expedition.locale === 'id' ? 'menyelesaikan' : 'completed'}
+						<em>{dispatch.missionTitle}</em> (+{dispatch.points} PTS).
+					</p>
+				</div>
+			{/each}
 		</div>
 	</section>
 </div>

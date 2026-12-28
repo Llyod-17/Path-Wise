@@ -50,11 +50,17 @@
 		}
 		const correctCount = quest.questions.filter((q, i) => quizAnswers[i] === q.correctIndex).length;
 		if (correctCount === quest.questions.length) {
-			quizFeedback = `SKOR: ${correctCount}/${quest.questions.length} — LULUS!`;
+			quizFeedback =
+				expedition.locale === 'id'
+					? `SKOR: ${correctCount}/${quest.questions.length} · LULUS!`
+					: `SCORE: ${correctCount}/${quest.questions.length} · PASSED!`;
 			notifyPass();
 		} else {
 			audio.error();
-			quizFeedback = `SKOR: ${correctCount}/${quest.questions.length} — Periksa pembahasan lalu perbaiki jawaban.`;
+			quizFeedback =
+				expedition.locale === 'id'
+					? `SKOR: ${correctCount}/${quest.questions.length} · Periksa pembahasan lalu perbaiki jawaban.`
+					: `SCORE: ${correctCount}/${quest.questions.length} · Check the explanation and retry.`;
 		}
 	}
 
@@ -277,8 +283,8 @@
 											id="fc-{idx}-front"
 											text={loc(card.front, 'en')}
 											lang={card.speechLang}
-											label="LISTEN"
-											variant="compact"
+											label={expedition.locale === 'id' ? 'DENGAR' : 'LISTEN'}
+											variant="lime"
 											showSpeed={false}
 										/>
 									{/if}

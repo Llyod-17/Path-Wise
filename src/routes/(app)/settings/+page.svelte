@@ -66,7 +66,7 @@
 </script>
 
 <svelte:head>
-	<title>PathWise — Explorer Profile & Settings</title>
+	<title>PathWise | Explorer Profile & Settings</title>
 </svelte:head>
 
 <form onsubmit={handleSave} class="space-y-6">
@@ -91,33 +91,47 @@
 			</div>
 		</div>
 
-		<button type="submit" class="pw-btn pw-btn-primary text-xs">SAVE CHANGES</button>
+		<button type="submit" class="pw-btn pw-btn-primary text-xs">
+			{expedition.locale === 'id' ? 'SIMPAN PERUBAHAN' : 'SAVE CHANGES'}
+		</button>
 	</section>
 
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
 		<div class="space-y-6 lg:col-span-7">
 			<section class="pw-card p-6">
 				<h2 class="pw-display border-b-2 border-outline pb-2 text-3xl text-on-surface">
-					01 // PERSONAL INFORMATION
+					01 // {expedition.locale === 'id' ? 'INFORMASI PRIBADI' : 'PERSONAL INFORMATION'}
 				</h2>
 				<div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
 					<div>
 						<label for="set-name" class="pw-mono block text-xs uppercase text-on-surface-muted">
-							DISPLAY NAME
+							{expedition.locale === 'id' ? 'NAMA TAMPILAN' : 'DISPLAY NAME'}
 						</label>
-						<input id="set-name" type="text" bind:value={displayName} class="pw-input mt-1" />
+						<input
+							id="set-name"
+							type="text"
+							autocomplete="name"
+							bind:value={displayName}
+							class="pw-input mt-1"
+						/>
 					</div>
 					<div>
 						<label for="set-school" class="pw-mono block text-xs uppercase text-on-surface-muted">
-							SCHOOL / ORGANIZATION
+							{expedition.locale === 'id' ? 'SEKOLAH / ORGANISASI' : 'SCHOOL / ORGANIZATION'}
 						</label>
-						<input id="set-school" type="text" bind:value={school} class="pw-input mt-1" />
+						<input
+							id="set-school"
+							type="text"
+							autocomplete="organization"
+							bind:value={school}
+							class="pw-input mt-1"
+						/>
 					</div>
 				</div>
 
 				<div class="mt-4">
 					<span class="pw-mono block text-xs uppercase text-on-surface-muted">
-						INTERFACE LANGUAGE & SOUND
+						{expedition.locale === 'id' ? 'BAHASA ANTARMUKA & SUARA' : 'INTERFACE LANGUAGE & SOUND'}
 					</span>
 					<div class="mt-2 flex flex-wrap items-center gap-2">
 						<LanguageToggle />
@@ -128,12 +142,12 @@
 
 			<section class="pw-card p-6">
 				<h2 class="pw-display border-b-2 border-outline pb-2 text-3xl text-on-surface">
-					02 // LEARNING PREFERENCES
+					02 // {expedition.locale === 'id' ? 'PREFERENSI BELAJAR' : 'LEARNING PREFERENCES'}
 				</h2>
 
 				<div class="mt-4">
 					<span class="pw-mono block text-xs uppercase text-on-surface-muted">
-						FAVORITE CATEGORIES
+						{expedition.locale === 'id' ? 'KATEGORI MINAT' : 'FAVORITE CATEGORIES'}
 					</span>
 					<div class="mt-2 flex flex-wrap gap-2">
 						{#each categories as cat (cat)}
@@ -141,7 +155,7 @@
 								type="button"
 								onclick={() => toggleInterest(cat)}
 								aria-pressed={interests.includes(cat)}
-								class="pw-mono min-h-[40px] border-2 border-outline px-3 py-1.5 text-xs font-bold uppercase {interests.includes(
+								class="pw-mono min-h-[44px] border-2 border-outline px-3.5 py-1.5 text-xs font-bold uppercase {interests.includes(
 									cat
 								)
 									? 'bg-accent text-on-accent'
@@ -155,7 +169,7 @@
 
 				<div class="mt-5">
 					<span class="pw-mono block text-xs uppercase text-on-surface-muted">
-						DAILY TIME WINDOW
+						{expedition.locale === 'id' ? 'JENDELA WAKTU HARIAN' : 'DAILY TIME WINDOW'}
 					</span>
 					<div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
 						{#each timeOptions as mins (mins)}
@@ -166,7 +180,7 @@
 									availableMinutes = mins;
 								}}
 								aria-pressed={availableMinutes === mins}
-								class="pw-mono min-h-[40px] border-2 border-outline px-3 py-1.5 text-xs font-bold uppercase {availableMinutes ===
+								class="pw-mono min-h-[44px] border-2 border-outline px-3 py-1.5 text-xs font-bold uppercase {availableMinutes ===
 								mins
 									? 'bg-surface-dark text-on-surface-dark'
 									: 'bg-surface-card text-on-surface hover:bg-accent'}"
@@ -182,22 +196,26 @@
 		<div class="space-y-6 lg:col-span-5">
 			<section class="border-2 border-outline bg-primary-tint p-6">
 				<h2 class="pw-display border-b-2 border-outline pb-2 text-3xl text-on-surface">
-					03 // ADAPTIVE ENGINE
+					03 // {expedition.locale === 'id' ? 'MESIN ADAPTIF' : 'ADAPTIVE ENGINE'}
 				</h2>
 				<p class="mt-3 text-xs leading-relaxed text-on-surface">
-					PathWise ranks every uncompleted mission deterministically using four weighted signals:
+					{expedition.locale === 'id'
+						? 'PathWise mengurutkan setiap misi yang belum selesai secara deterministik menggunakan empat bobot sinyal:'
+						: 'PathWise ranks every uncompleted mission deterministically using four weighted signals:'}
 				</p>
 				<ul class="pw-mono mt-3 space-y-1.5 text-xs uppercase text-on-surface">
-					<li>• 35% INTEREST MATCH</li>
-					<li>• 25% TIME WINDOW MATCH</li>
-					<li>• 25% PROGRESS RELEVANCE</li>
-					<li>• 15% COMMUNITY RELEVANCE</li>
+					<li>• 35% {expedition.locale === 'id' ? 'KESESUAIAN MINAT' : 'INTEREST MATCH'}</li>
+					<li>• 25% {expedition.locale === 'id' ? 'KESESUAIAN WAKTU' : 'TIME WINDOW MATCH'}</li>
+					<li>• 25% {expedition.locale === 'id' ? 'RELEVANSI PROGRES' : 'PROGRESS RELEVANCE'}</li>
+					<li>
+						• 15% {expedition.locale === 'id' ? 'RELEVANSI KOMUNITAS' : 'COMMUNITY RELEVANCE'}
+					</li>
 				</ul>
 			</section>
 
 			<section class="pw-card p-6">
 				<h2 class="pw-display border-b-2 border-outline pb-2 text-3xl text-on-surface">
-					04 // LOCAL DEMO CONTROLS
+					04 // {expedition.dict.settings.demoZoneTitle.toUpperCase()}
 				</h2>
 				<p class="mt-3 text-xs text-on-surface-muted">{expedition.dict.settings.demoZoneDesc}</p>
 

@@ -5,19 +5,84 @@
 	import LanguageToggle from '#lib/components/layout/LanguageToggle.svelte';
 	import SoundToggle from '#lib/components/layout/SoundToggle.svelte';
 	import PathWiseLogo from '#lib/components/ui/PathWiseLogo.svelte';
+	import { CITIES, COUNTRIES, getCitiesByCountry } from '#lib/data/geography';
 	import { MISSIONS } from '#lib/data/missions';
 	import { loc } from '#lib/i18n';
 	import { rankMissions } from '#lib/scoring/adaptive-journey';
 	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import { toasts } from '#lib/stores/toast.svelte';
-	import { animateShowcaseHero } from '#lib/utils/motion';
+	import { animateShowcaseHero, smoothScrollToSection } from '#lib/utils/motion';
 	import { ArrowUpRight, Lock, Users } from 'lucide-svelte';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { flip } from 'svelte/animate';
 
 	let rootEl: HTMLElement | null = null;
+	let navEl = $state<HTMLElement | null>(null);
 	let windowFilter = $state<number>(0);
+	let activeSection = $state<'top' | 'route-corridor' | 'missions' | 'passport' | 'crew-ledger'>(
+		'top'
+	);
+	let scrollProgress = $state(0);
+	let indicatorX = $state(0);
+	let indicatorW = $state(0);
+	let indicatorReady = $state(false);
+	let indicatorAnimated = $state(false);
+	let isProgrammaticScroll = false;
+
+	const landingNavItems = [
+		{ id: 'top' as const, labelId: 'Expedition Hub', labelEn: 'Expedition Hub' },
+		{ id: 'route-corridor' as const, labelId: 'Skill Atlas', labelEn: 'Skill Atlas' },
+		{ id: 'missions' as const, labelId: 'Misi', labelEn: 'Missions' },
+		{ id: 'passport' as const, labelId: 'Paspor', labelEn: 'Passport' },
+		{ id: 'crew-ledger' as const, labelId: 'Kru', labelEn: 'Crews' }
+	];
+
+	async function syncNavIndicator() {
+		await tick();
+		if (!navEl) return;
+		const activeEl = navEl.querySelector<HTMLElement>(`a[data-section="${activeSection}"]`);
+		if (!activeEl) {
+			indicatorReady = false;
+			return;
+		}
+		indicatorX = activeEl.offsetLeft;
+		indicatorW = activeEl.offsetWidth;
+		indicatorReady = true;
+		if (!indicatorAnimated && typeof window !== 'undefined') {
+			window.requestAnimationFrame(() => {
+				indicatorAnimated = true;
+			});
+		}
+	}
+
+	function navigateToSection(
+		e: MouseEvent,
+		id: 'top' | 'route-corridor' | 'missions' | 'passport' | 'crew-ledger'
+	) {
+		e.preventDefault();
+		audio.tap();
+		activeSection = id;
+		isProgrammaticScroll = true;
+		if (typeof window !== 'undefined') {
+			window.history.replaceState(window.history.state, '', `#${id}`);
+		}
+		smoothScrollToSection(id, {
+			offsetY: id === 'top' ? 0 : 92,
+			duration: 0.78,
+			onComplete: () => {
+				isProgrammaticScroll = false;
+			}
+		});
+	}
+
+	$effect(() => {
+		const _sec = activeSection;
+		const _loc = expedition.locale;
+		if (_sec || _loc) {
+			void syncNavIndicator();
+		}
+	});
 
 	const windowOptions = [
 		{ labelId: 'SEMUA WAKTU', labelEn: 'ALL WINDOWS', mins: 0 },
@@ -38,59 +103,51 @@
 			expedition.state.completions,
 			expedition.activeTeam
 		);
-		return windowFilter > 0
-			? ranked.filter((m) => m.mission.durationMinutes <= windowFilter)
-			: ranked;
+		const unlocked = ranked.filter((m) => expedition.isMissionUnlocked(m.mission.id));
+		const pool = unlocked.length > 0 ? unlocked : ranked;
+		return windowFilter > 0 ? pool.filter((m) => m.mission.durationMinutes <= windowFilter) : pool;
 	});
 
-	let featuredTicket = $derived(previewMissions[0] ?? expedition.rankedMissions[0]);
+	let featuredTicket = $derived(
+		previewMissions[0] ?? expedition.recommendedMissions[0] ?? expedition.rankedMissions[0]
+	);
 	let secondaryTickets = $derived(previewMissions.slice(1, 3));
 	let crewMission = $derived(MISSIONS.find((m) => m.id === 'community-awareness') ?? MISSIONS[8]);
 
-	const corridorCheckpoints = [
-		{
-			num: '01',
-			status: 'done',
-			city: 'Tokyo',
-			track: 'Tech Profile',
-			id: 'build-your-first-profile'
-		},
-		{
-			num: '02',
-			status: 'done',
-			city: 'London',
-			track: 'Daily Expression',
-			id: 'daily-expression'
-		},
-		{
-			num: '03',
-			status: 'active',
-			city: 'Seoul',
-			track: 'Digital Safety',
-			id: 'digital-awareness-poster'
-		},
-		{
-			num: '04',
-			status: 'next',
-			city: 'Singapore',
-			track: 'Cross-Culture',
-			id: 'cross-culture-introduction'
-		},
-		{
-			num: '05',
-			status: 'open',
-			city: 'Copenhagen',
-			track: 'Green School',
-			id: 'green-school-web'
-		},
-		{
-			num: '06',
-			status: 'locked',
-			city: 'Global YEN',
-			track: 'Community Impact',
-			id: 'community-awareness'
-		}
-	];
+	let corridorCheckpoints = $derived.by(() => {
+		const sortedCountries = [...COUNTRIES].sort((a, b) => a.order - b.order);
+		let activeAssigned = false;
+
+		return sortedCountries
+			.map((country, idx) => {
+				const city = getCitiesByCountry(country.id)[0];
+				const mission = city ? expedition.getCityMissions(city.id)[0] : undefined;
+				if (!city || !mission) return null;
+
+				const cleared = Boolean(expedition.state.completions[mission.id]);
+				const unlocked = expedition.isMissionUnlocked(mission.id);
+				let status: 'cleared' | 'active' | 'open' | 'locked' = 'open';
+				if (cleared) {
+					status = 'cleared';
+				} else if (!unlocked) {
+					status = 'locked';
+				} else if (!activeAssigned) {
+					status = 'active';
+					activeAssigned = true;
+				}
+
+				return {
+					num: String(idx + 1).padStart(2, '0'),
+					status,
+					city: loc(city.label, expedition.locale),
+					countryCode: country.code,
+					track: loc(mission.title, expedition.locale),
+					id: mission.id,
+					countryId: country.id
+				};
+			})
+			.filter((item): item is NonNullable<typeof item> => item !== null);
+	});
 
 	function launchJudgeDemo() {
 		audio.correct();
@@ -106,17 +163,105 @@
 	}
 
 	onMount(() => {
-		if (!rootEl) return;
-		const ctx = animateShowcaseHero(rootEl);
-		return () => ctx?.revert();
+		const ctx = rootEl ? animateShowcaseHero(rootEl) : null;
+		void syncNavIndicator();
+
+		const sectionIds: Array<'top' | 'route-corridor' | 'missions' | 'passport' | 'crew-ledger'> = [
+			'top',
+			'route-corridor',
+			'missions',
+			'passport',
+			'crew-ledger'
+		];
+
+		const updateScrollState = () => {
+			const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+			scrollProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+
+			if (isProgrammaticScroll) return;
+			const probeY = window.scrollY + 180;
+			let current: (typeof sectionIds)[number] = 'top';
+			for (const id of sectionIds) {
+				const el = document.getElementById(id);
+				if (!el) continue;
+				const top = el.getBoundingClientRect().top + window.scrollY;
+				if (probeY >= top) current = id;
+			}
+			if (
+				window.scrollY > 40 &&
+				window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40
+			) {
+				current = 'crew-ledger';
+			}
+			activeSection = current;
+		};
+
+		const onResize = () => {
+			void syncNavIndicator();
+			updateScrollState();
+		};
+
+		const onHashChange = () => {
+			const nextHash = window.location.hash.replace(/^#/, '');
+			if (sectionIds.includes(nextHash as (typeof sectionIds)[number])) {
+				const targetId = nextHash as (typeof sectionIds)[number];
+				activeSection = targetId;
+				isProgrammaticScroll = true;
+				smoothScrollToSection(targetId, {
+					offsetY: targetId === 'top' ? 0 : 92,
+					duration: 0.72,
+					onComplete: () => {
+						isProgrammaticScroll = false;
+					}
+				});
+			}
+		};
+
+		window.addEventListener('scroll', updateScrollState, { passive: true });
+		window.addEventListener('resize', onResize);
+		window.addEventListener('hashchange', onHashChange);
+
+		// Handle direct hash navigation like http://localhost:5173/#passport smoothly on mount
+		const initialHash = window.location.hash.replace(/^#/, '');
+		if (sectionIds.includes(initialHash as (typeof sectionIds)[number])) {
+			const targetId = initialHash as (typeof sectionIds)[number];
+			activeSection = targetId;
+			if (targetId !== 'top') {
+				isProgrammaticScroll = true;
+				window.requestAnimationFrame(() => {
+					smoothScrollToSection(targetId, {
+						offsetY: 92,
+						duration: 0.72,
+						onComplete: () => {
+							isProgrammaticScroll = false;
+						}
+					});
+				});
+			}
+		} else {
+			updateScrollState();
+		}
+
+		return () => {
+			ctx?.revert();
+			window.removeEventListener('scroll', updateScrollState);
+			window.removeEventListener('resize', onResize);
+			window.removeEventListener('hashchange', onHashChange);
+		};
 	});
 </script>
 
 <svelte:head>
-	<title>PathWise — The Unconventional Atlas | Expedition Hub</title>
+	<title>PathWise | The Unconventional Atlas · Expedition Hub</title>
 </svelte:head>
 
 <div class="min-h-screen text-on-surface" bind:this={rootEl}>
+	<a
+		href="#top"
+		class="pw-mono sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:border-2 focus:border-outline focus:bg-accent focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:uppercase focus:text-on-accent"
+	>
+		{expedition.locale === 'id' ? 'Lewati ke konten utama' : 'Skip to main content'}
+	</a>
 	<!-- TOP EDITORIAL DISPATCH BAR -->
 	<div class="border-b-2 border-outline bg-surface-dark text-on-surface-dark">
 		<div
@@ -153,37 +298,35 @@
 				<PathWiseLogo variant="lockup" tag="LANGKAH DUNIA" size="md" />
 			</a>
 
-			<nav aria-label="Expedition Hub Navigation" class="hidden items-center gap-1 lg:flex">
-				<a
-					href="#top"
-					class="border-2 border-outline bg-accent px-4 py-1.5 text-sm font-bold uppercase text-on-accent shadow-[2px_2px_0px_#191919]"
-				>
-					Expedition Hub
-				</a>
-				<a
-					href="#route-corridor"
-					class="border-2 border-transparent px-4 py-1.5 text-sm font-bold uppercase text-secondary hover:border-outline hover:bg-surface-card"
-				>
-					Skill Atlas
-				</a>
-				<a
-					href="#missions"
-					class="border-2 border-transparent px-4 py-1.5 text-sm font-bold uppercase text-on-surface hover:border-outline hover:bg-surface-card"
-				>
-					Missions
-				</a>
-				<a
-					href="#passport"
-					class="border-2 border-transparent px-4 py-1.5 text-sm font-bold uppercase text-on-surface hover:border-outline hover:bg-surface-card"
-				>
-					Passport
-				</a>
-				<a
-					href="#crew-ledger"
-					class="border-2 border-transparent px-4 py-1.5 text-sm font-bold uppercase text-on-surface hover:border-outline hover:bg-surface-card"
-				>
-					Crews
-				</a>
+			<nav
+				bind:this={navEl}
+				aria-label="Expedition Hub Navigation"
+				class="relative hidden items-center gap-1 lg:flex"
+			>
+				<span
+					class="pw-nav-indicator {indicatorAnimated ? 'is-animated' : ''}"
+					aria-hidden="true"
+					style="transform: translateX({indicatorX}px); width: {indicatorW}px; opacity: {indicatorReady
+						? 1
+						: 0};"
+				></span>
+
+				{#each landingNavItems as item (item.id)}
+					<a
+						href="#{item.id}"
+						data-section={item.id}
+						onclick={(e) => navigateToSection(e, item.id)}
+						aria-current={activeSection === item.id ? 'location' : undefined}
+						class="relative z-10 px-4 py-1.5 text-sm font-bold uppercase transition-colors {activeSection ===
+						item.id
+							? indicatorReady
+								? 'text-on-accent'
+								: 'border-2 border-outline bg-accent text-on-accent'
+							: 'border-2 border-transparent text-on-surface hover:text-secondary'}"
+					>
+						{expedition.locale === 'id' ? item.labelId : item.labelEn}
+					</a>
+				{/each}
 			</nav>
 
 			<div class="flex items-center gap-2">
@@ -195,9 +338,16 @@
 				</a>
 			</div>
 		</div>
+		<!-- Live Signal Lime Scroll Progress Ribbon -->
+		<div class="h-1 w-full overflow-hidden bg-surface-muted" aria-hidden="true">
+			<div
+				class="h-full w-full origin-left bg-primary"
+				style="transform: scaleX({scrollProgress})"
+			></div>
+		</div>
 	</header>
 
-	<main id="top">
+	<main id="top" class="scroll-mt-24">
 		<!-- 01 // LIVING ATLAS COLLAGE HERO (TYPOGRAPHY AS ARCHITECTURE + BROKEN GRID) -->
 		<section class="relative overflow-x-clip">
 			<div class="relative mx-auto max-w-[1600px] px-4 py-8 md:px-12 md:py-12">
@@ -384,7 +534,7 @@
 		<section
 			id="route-corridor"
 			data-scroll-band
-			class="pw-halftone-lime relative overflow-hidden border-y-2 border-outline bg-surface-dark py-12 text-on-surface-dark"
+			class="pw-halftone-lime relative scroll-mt-24 overflow-hidden border-y-2 border-outline bg-surface-dark py-12 text-on-surface-dark"
 		>
 			<span
 				aria-hidden="true"
@@ -404,15 +554,19 @@
 					</div>
 					<div class="pw-mono flex gap-8 text-xs uppercase">
 						<div>
-							<div class="text-outline-subtle">TOTAL POINTS</div>
+							<div class="text-outline-subtle">
+								{expedition.locale === 'id' ? 'TOTAL POIN' : 'TOTAL POINTS'}
+							</div>
 							<div class="pw-display mt-0.5 text-4xl leading-none text-accent">
-								{expedition.totalPoints} / 1,100
+								{expedition.totalPoints} / {expedition.maxTotalPoints.toLocaleString('en-US')}
 							</div>
 						</div>
 						<div>
 							<div class="text-outline-subtle">CHECKPOINTS</div>
 							<div class="pw-display mt-0.5 text-4xl leading-none text-on-surface-dark">
-								{String(expedition.completedCount).padStart(2, '0')} / 09
+								{String(expedition.completedCount).padStart(2, '0')} / {String(
+									expedition.totalMissionsCount
+								).padStart(2, '0')}
 							</div>
 						</div>
 					</div>
@@ -422,9 +576,10 @@
 					{#each corridorCheckpoints as cp (cp.num)}
 						<a
 							href="/missions/{cp.id}"
+							data-scroll-item
 							onclick={() => audio.tap()}
-							class="flex flex-col justify-between border-2 p-4 no-underline transition-transform duration-150 hover:-translate-y-1 {expedition
-								.state.completions[cp.id]
+							class="flex flex-col justify-between border-2 p-4 no-underline transition-transform duration-150 hover:-translate-y-1 {cp.status ===
+							'cleared'
 								? 'border-accent bg-surface-dark text-on-surface-dark hover:bg-accent hover:text-on-accent'
 								: cp.status === 'active'
 									? 'border-outline bg-primary text-on-primary shadow-[4px_4px_0px_#D8F36A]'
@@ -434,11 +589,9 @@
 						>
 							<div class="pw-mono flex items-center justify-between text-[11px] uppercase">
 								<span>
-									{cp.num} // {expedition.state.completions[cp.id]
-										? 'CLEARED'
-										: cp.status.toUpperCase()}
+									{cp.num} // {cp.status.toUpperCase()}
 								</span>
-								{#if expedition.state.completions[cp.id]}
+								{#if cp.status === 'cleared'}
 									<span class="h-2.5 w-2.5 rounded-full bg-accent"></span>
 								{:else if cp.status === 'locked'}
 									<Lock class="h-3.5 w-3.5" aria-hidden="true" />
@@ -448,7 +601,7 @@
 							</div>
 							<div class="mt-4">
 								<div class="pw-display text-3xl leading-none">{cp.city.toUpperCase()}</div>
-								<div class="pw-mono mt-1 text-[11px] opacity-80">{cp.track}</div>
+								<div class="pw-mono mt-1 line-clamp-2 text-[11px] opacity-85">{cp.track}</div>
 							</div>
 						</a>
 					{/each}
@@ -473,11 +626,11 @@
 			</div>
 		</section>
 
-		<!-- 03 // ADAPTIVE MISSION ARCHIVE — ASYMMETRIC TICKET SPREAD -->
+		<!-- 03 // ADAPTIVE MISSION ARCHIVE · ASYMMETRIC TICKET SPREAD -->
 		<section
 			id="missions"
 			data-scroll-band
-			class="relative mx-auto max-w-[1600px] px-4 py-14 md:px-12"
+			class="relative mx-auto max-w-[1600px] scroll-mt-24 px-4 py-14 md:px-12"
 		>
 			<span
 				aria-hidden="true"
@@ -502,20 +655,21 @@
 
 			<div class="relative z-10 mt-7 grid grid-cols-1 gap-6 lg:grid-cols-12">
 				<!-- Left Featured Perforated Boarding Ticket -->
-				<div class="lg:col-span-7">
+				<div data-scroll-item class="lg:col-span-7">
 					<MissionTicket item={featuredTicket} featured={true} />
 				</div>
 
 				<!-- Right Asymmetric Secondary Tickets + Crew Challenge Strip -->
 				<div class="flex flex-col gap-5 lg:col-span-5">
 					{#each secondaryTickets as item (item.mission.id)}
-						<div animate:flip={{ duration: 300 }}>
+						<div data-scroll-item animate:flip={{ duration: 300 }}>
 							<MissionTicket {item} compact={true} />
 						</div>
 					{/each}
 
 					<!-- Crew Challenge Zine Cutout -->
 					<div
+						data-scroll-item
 						class="pw-crop-frame border-2 border-outline bg-surface-dark p-5 text-on-surface-dark"
 					>
 						<div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -545,7 +699,11 @@
 		<!-- 04 // DIGITAL PASSPORT & 05 // CREW LEDGER -->
 		<section data-scroll-band class="mx-auto max-w-[1600px] px-4 pb-16 md:px-12">
 			<div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-				<div id="passport" class="pw-card pw-halftone p-6 lg:col-span-7">
+				<div
+					id="passport"
+					data-scroll-item
+					class="pw-card pw-halftone scroll-mt-24 p-6 lg:col-span-7"
+				>
 					<div
 						class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-outline bg-surface-card px-4 py-3"
 					>
@@ -580,7 +738,11 @@
 					</div>
 				</div>
 
-				<div id="crew-ledger" class="pw-card flex flex-col justify-between p-6 lg:col-span-5">
+				<div
+					id="crew-ledger"
+					data-scroll-item
+					class="pw-card flex scroll-mt-24 flex-col justify-between p-6 lg:col-span-5"
+				>
 					<div>
 						<div class="flex items-start justify-between gap-2 border-b-2 border-outline pb-4">
 							<div>

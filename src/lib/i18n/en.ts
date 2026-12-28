@@ -267,7 +267,7 @@ export const enDict: DeepString<Dict> = {
 			'Students aged 15 to 18 often struggle to find self-development activities matching their interests and limited time, while real contributions go undocumented. PathWise combines an adaptive mission path with cross-cultural learning.',
 		sectionGlobalTitle: 'Global Context Principle',
 		sectionGlobalBody:
-			'Every city on the PathWise map (Tokyo, Seoul, Copenhagen, London, Singapore) serves as educational inspiration for innovation, digital literacy, language, and sustainability. Activities are carried out safely in your school, home, or local community.',
+			'Ten city nodes across six regions on the PathWise map (Tokyo, Osaka, Seoul, Busan, Copenhagen, Aarhus, London, Manchester, Singapore, and the Global YEN Network) serve as educational inspiration for innovation, digital literacy, language, and sustainability. All 22 missions are carried out safely in your school, home, or local community.',
 		sectionEngineTitle: 'Transparent Adaptive Journey Formula',
 		sectionEngineBody:
 			'Recommendation scores are computed deterministically: (Interest x 35%) + (Time Match x 25%) + (Progress Relevance x 25%) + (Community Relevance x 15%). Completed missions are never recommended again and rewards are claimed once.'

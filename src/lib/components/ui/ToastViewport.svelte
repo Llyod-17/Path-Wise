@@ -34,9 +34,9 @@
 				type="button"
 				onclick={() => toasts.dismiss(item.id)}
 				aria-label="Dismiss notification"
-				class="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-current/30 hover:bg-primary hover:text-on-primary"
+				class="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-current/30 hover:bg-primary hover:text-on-primary"
 			>
-				<X class="h-3.5 w-3.5" aria-hidden="true" />
+				<X class="h-4 w-4" aria-hidden="true" />
 			</button>
 		</div>
 	{/each}
