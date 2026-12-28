@@ -1,6 +1,7 @@
 <script lang="ts">
 	import PassportStamp from '#lib/components/domain/PassportStamp.svelte';
 	import AudioPronunciationButton from '#lib/components/ui/AudioPronunciationButton.svelte';
+	import PathWiseLogo from '#lib/components/ui/PathWiseLogo.svelte';
 	import { CULTURAL_CARDS } from '#lib/data/cultural-cards';
 	import { MISSIONS, getMissionById } from '#lib/data/missions';
 	import { loc } from '#lib/i18n';
@@ -131,8 +132,8 @@
 					<span data-hero-highlight class="inline-block text-primary">YOUR RECORD.</span>
 				</h1>
 
-				<!-- Giant Total Points Architectural Strip -->
-				<div class="mt-6 flex flex-wrap items-end gap-8 border-t border-outline-subtle/30 pt-5">
+				<!-- Giant Total Points Architectural Strip + Official Expedition Seal -->
+				<div class="mt-6 flex flex-wrap items-center gap-6 border-t border-outline-subtle/30 pt-5">
 					<div>
 						<span class="pw-mono text-[10px] uppercase text-outline-subtle">TOTAL POINTS</span>
 						<div class="flex items-baseline gap-2">
@@ -148,6 +149,9 @@
 						</div>
 					</div>
 					<div class="pw-barcode hidden h-12 w-24 invert sm:block" aria-hidden="true"></div>
+					<div class="sm:ml-auto">
+						<PathWiseLogo variant="seal" dark={true} />
+					</div>
 				</div>
 			</div>
 

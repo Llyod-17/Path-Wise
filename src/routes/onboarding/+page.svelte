@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import LanguageToggle from '#lib/components/layout/LanguageToggle.svelte';
 	import SoundToggle from '#lib/components/layout/SoundToggle.svelte';
+	import PathWiseLogo from '#lib/components/ui/PathWiseLogo.svelte';
 	import { MISSIONS } from '#lib/data/missions';
 	import { loc } from '#lib/i18n';
 	import { audio } from '#lib/stores/audio.svelte';
@@ -92,13 +93,13 @@
 		<div
 			class="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3.5 md:px-12"
 		>
-			<a href="/" class="flex items-center gap-2 text-on-surface no-underline">
-				<span class="pw-display text-[32px] leading-none md:text-[42px]">PATHWISE</span>
-				<span
-					class="pw-mono border border-outline bg-primary-tint px-1.5 py-0.5 text-[11px] uppercase"
-				>
-					Langkah Dunia
-				</span>
+			<a
+				href="/"
+				onclick={() => audio.tap()}
+				aria-label="PathWise Home"
+				class="text-on-surface no-underline"
+			>
+				<PathWiseLogo variant="lockup" tag="LANGKAH DUNIA" size="md" />
 			</a>
 			<div class="flex items-center gap-2">
 				<SoundToggle />

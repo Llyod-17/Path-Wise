@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import LanguageToggle from '#lib/components/layout/LanguageToggle.svelte';
 	import SoundToggle from '#lib/components/layout/SoundToggle.svelte';
+	import PathWiseLogo from '#lib/components/ui/PathWiseLogo.svelte';
 	import { audio } from '#lib/stores/audio.svelte';
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import {
@@ -135,13 +136,13 @@
 
 		<!-- MAIN NAVIGATION BAR WITH SLIDING SIGNAL LIME INDICATOR -->
 		<div class="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3 md:px-12">
-			<a href="/dashboard" class="flex shrink-0 items-center gap-2 text-on-surface no-underline">
-				<span class="pw-display text-[34px] leading-none md:text-[44px]">PATHWISE</span>
-				<span
-					class="pw-mono hidden border-2 border-outline bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-on-primary sm:inline-block"
-				>
-					ATLAS 26
-				</span>
+			<a
+				href="/dashboard"
+				onclick={() => audio.tap()}
+				aria-label="PathWise Dashboard"
+				class="shrink-0 text-on-surface no-underline"
+			>
+				<PathWiseLogo variant="lockup" tag="ATLAS 26" size="md" />
 			</a>
 
 			<nav

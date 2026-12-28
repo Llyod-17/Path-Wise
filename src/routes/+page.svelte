@@ -4,7 +4,7 @@
 	import PassportStamp from '#lib/components/domain/PassportStamp.svelte';
 	import LanguageToggle from '#lib/components/layout/LanguageToggle.svelte';
 	import SoundToggle from '#lib/components/layout/SoundToggle.svelte';
-	import { CITIES } from '#lib/data/geography';
+	import PathWiseLogo from '#lib/components/ui/PathWiseLogo.svelte';
 	import { MISSIONS } from '#lib/data/missions';
 	import { loc } from '#lib/i18n';
 	import { rankMissions } from '#lib/scoring/adaptive-journey';
@@ -144,13 +144,13 @@
 		<div
 			class="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3.5 md:px-12"
 		>
-			<a href="/" class="flex items-center gap-2 text-on-surface no-underline">
-				<span class="pw-display text-[34px] leading-none md:text-[46px]">PATHWISE</span>
-				<span
-					class="pw-mono border-2 border-outline bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-on-primary"
-				>
-					LANGKAH DUNIA
-				</span>
+			<a
+				href="/"
+				onclick={() => audio.tap()}
+				aria-label="PathWise Home"
+				class="text-on-surface no-underline"
+			>
+				<PathWiseLogo variant="lockup" tag="LANGKAH DUNIA" size="md" />
 			</a>
 
 			<nav aria-label="Expedition Hub Navigation" class="hidden items-center gap-1 lg:flex">
@@ -625,9 +625,12 @@
 
 	<footer class="border-t-2 border-outline bg-surface-card">
 		<div
-			class="pw-mono mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs uppercase text-on-surface-muted md:px-12"
+			class="pw-mono mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs uppercase text-on-surface-muted md:px-12"
 		>
-			<span>PATHWISE // THE UNCONVENTIONAL ATLAS · EDITION 2026</span>
+			<span class="inline-flex items-center gap-2.5">
+				<PathWiseLogo variant="mark" size="sm" />
+				<span>PATHWISE // THE UNCONVENTIONAL ATLAS · EDITION 2026</span>
+			</span>
 			<span>THE WORLD IS THE CLASSROOM.</span>
 		</div>
 	</footer>

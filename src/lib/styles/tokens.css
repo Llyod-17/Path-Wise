@@ -259,6 +259,19 @@ input:disabled {
 		7px 7px 0px var(--pw-outline);
 }
 
+/* Brand Logo Risograph Plate Shift Hover */
+.pw-logo-emblem {
+	filter: drop-shadow(2px 2px 0px #191919);
+	transition:
+		transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+		filter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pw-logo-group:hover .pw-logo-emblem {
+	transform: translate(-1.5px, -1.5px) rotate(-2deg);
+	filter: drop-shadow(-2px -2px 0px #304ffe) drop-shadow(3px 3px 0px #ff5938);
+}
+
 /* Mission Ticket Perforation & Barcode Stub */
 .pw-ticket-perforation {
 	border-top: 2px dashed var(--pw-outline);
