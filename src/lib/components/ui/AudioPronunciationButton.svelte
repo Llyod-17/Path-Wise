@@ -27,15 +27,15 @@
 	);
 </script>
 
-<div class="inline-flex flex-wrap items-center gap-1.5">
+<div class="inline-flex flex-wrap items-center gap-2">
 	<button
 		type="button"
 		onclick={() => audio.speak(id, text, lang)}
 		aria-pressed={isSpeaking}
 		aria-label={displayLabel}
 		class="pw-btn {variant === 'compact'
-			? 'min-h-[36px] px-2.5 py-1 text-[11px]'
-			: 'min-h-[38px] px-3 py-1.5 text-xs'} {isSpeaking
+			? 'min-h-[44px] px-3 py-1.5 text-[11px]'
+			: 'min-h-[44px] px-3.5 py-1.5 text-xs'} {isSpeaking
 			? 'pw-btn-lime'
 			: variant === 'primary'
 				? 'pw-btn-primary'
@@ -62,7 +62,7 @@
 			type="button"
 			onclick={() => audio.toggleSpeed()}
 			aria-label="Toggle playback speed"
-			class="pw-mono min-h-[38px] border-2 border-outline px-2 py-1 text-[11px] font-bold uppercase transition-colors {audio.speechRate <
+			class="pw-mono min-h-[44px] min-w-[48px] border-2 border-outline px-2.5 py-1 text-[11px] font-bold uppercase transition-colors {audio.speechRate <
 			0.9
 				? 'bg-secondary text-on-secondary'
 				: 'bg-surface-card text-on-surface hover:bg-accent'}"

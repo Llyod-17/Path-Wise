@@ -1,5 +1,12 @@
+import { SPEECH_AUDIO_MANIFEST } from '#lib/data/speech-manifest';
+
 let audioCtx: AudioContext | null = null;
 let cachedVoices: SpeechSynthesisVoice[] = [];
+let activeAudioEl: HTMLAudioElement | null = null;
+let activeUtterance: SpeechSynthesisUtterance | null = null;
+let activeSafetyTimer: ReturnType<typeof setTimeout> | null = null;
+let activeStartTimer: ReturnType<typeof setTimeout> | null = null;
+let activeSpeakToken = 0;
 
 function getAudioContext(): AudioContext | null {
 	if (typeof window === 'undefined') return null;
@@ -14,6 +21,21 @@ function getAudioContext(): AudioContext | null {
 		void audioCtx.resume();
 	}
 	return audioCtx;
+}
+
+function clearTimers(): void {
+	if (activeSafetyTimer !== null) {
+		clearTimeout(activeSafetyTimer);
+		activeSafetyTimer = null;
+	}
+	if (activeStartTimer !== null) {
+		clearTimeout(activeStartTimer);
+		activeStartTimer = null;
+	}
+}
+
+export function normalizeSpeechKey(text: string): string {
+	return text.replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
 export function initVoices(): void {
@@ -44,6 +66,124 @@ function findBestVoice(bcp47: string): SpeechSynthesisVoice | null {
 	);
 }
 
+function speakWithWebSpeech(
+	token: number,
+	options: {
+		text: string;
+		lang: string;
+		rate?: number;
+		onStart?: () => void;
+		onEnd?: () => void;
+		onUnsupported?: () => void;
+	}
+): boolean {
+	if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+		options.onUnsupported?.();
+		return false;
+	}
+
+	try {
+		const synth = window.speechSynthesis;
+		const clean = options.text
+			.replace(/\([^)]*\)/g, '')
+			.replace(/[“”"]/g, '')
+			.trim();
+		if (!clean) return false;
+
+		const voices = cachedVoices.length > 0 ? cachedVoices : synth.getVoices();
+		if (voices.length === 0) {
+			options.onUnsupported?.();
+			return false;
+		}
+
+		const needsCancelDelay = synth.speaking || synth.pending;
+		if (needsCancelDelay) {
+			synth.cancel();
+		}
+
+		const dispatch = () => {
+			if (token !== activeSpeakToken) return;
+			if (synth.paused) synth.resume();
+
+			const utter = new SpeechSynthesisUtterance(clean);
+			utter.lang = options.lang;
+			utter.rate = options.rate ?? 1.0;
+			utter.pitch = 1.0;
+			utter.volume = 1.0;
+
+			const voice = findBestVoice(options.lang);
+			if (voice) utter.voice = voice;
+
+			// Anchor utterance in module scope so Chromium V8 does not GC mid-speech
+			activeUtterance = utter;
+
+			let started = false;
+			let ended = false;
+			const finish = () => {
+				if (ended || token !== activeSpeakToken) return;
+				ended = true;
+				clearTimers();
+				if (activeUtterance === utter) activeUtterance = null;
+				options.onEnd?.();
+			};
+
+			utter.onstart = () => {
+				if (token !== activeSpeakToken) return;
+				started = true;
+				if (activeStartTimer !== null) {
+					clearTimeout(activeStartTimer);
+					activeStartTimer = null;
+				}
+				options.onStart?.();
+			};
+
+			utter.onend = finish;
+			utter.onerror = () => {
+				if (ended || token !== activeSpeakToken) return;
+				ended = true;
+				clearTimers();
+				if (activeUtterance === utter) activeUtterance = null;
+				if (!started) {
+					options.onUnsupported?.();
+				} else {
+					options.onEnd?.();
+				}
+			};
+
+			activeStartTimer = setTimeout(() => {
+				if (token !== activeSpeakToken || started || ended) return;
+				if (!synth.speaking) {
+					ended = true;
+					clearTimers();
+					if (activeUtterance === utter) activeUtterance = null;
+					options.onUnsupported?.();
+				}
+			}, 1200);
+
+			const safetyMs = Math.max(5000, clean.length * 160);
+			activeSafetyTimer = setTimeout(finish, safetyMs);
+
+			synth.speak(utter);
+		};
+
+		if (needsCancelDelay) {
+			setTimeout(dispatch, 50);
+		} else {
+			dispatch();
+		}
+		return true;
+	} catch {
+		options.onUnsupported?.();
+		return false;
+	}
+}
+
+export function updateActiveSpeechRate(rate: number): void {
+	if (activeAudioEl) {
+		activeAudioEl.playbackRate = rate;
+	}
+}
+
 export function speakText(options: {
 	text: string;
 	lang: string;
@@ -52,55 +192,86 @@ export function speakText(options: {
 	onEnd?: () => void;
 	onUnsupported?: () => void;
 }): boolean {
-	if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+	if (typeof window === 'undefined') {
 		options.onUnsupported?.();
 		return false;
 	}
-	try {
-		const synth = window.speechSynthesis;
-		synth.cancel();
 
-		const clean = options.text
-			.replace(/\([^)]*\)/g, '')
-			.replace(/[“”"]/g, '')
-			.trim();
-		if (!clean) return false;
+	stopSpeaking();
+	const token = ++activeSpeakToken;
 
-		const utter = new SpeechSynthesisUtterance(clean);
-		utter.lang = options.lang;
-		utter.rate = options.rate ?? 0.95;
-		utter.pitch = 1.0;
+	const key = normalizeSpeechKey(options.text);
+	const bundledAudioUrl = SPEECH_AUDIO_MANIFEST[key];
 
-		const voice = findBestVoice(options.lang);
-		if (voice) utter.voice = voice;
+	// Primary path: play bundled native-accent MP3 clip (100% reliable on Linux, desktop & mobile)
+	if (bundledAudioUrl && typeof Audio !== 'undefined') {
+		try {
+			const el = new Audio(bundledAudioUrl);
+			el.preload = 'auto';
+			el.playbackRate = options.rate ?? 1.0;
+			if ('preservesPitch' in el) {
+				el.preservesPitch = true;
+			}
+			activeAudioEl = el;
 
-		let ended = false;
-		const finish = () => {
-			if (ended) return;
-			ended = true;
-			options.onEnd?.();
-		};
+			let ended = false;
+			const finish = () => {
+				if (ended || token !== activeSpeakToken) return;
+				ended = true;
+				clearTimers();
+				if (activeAudioEl === el) activeAudioEl = null;
+				options.onEnd?.();
+			};
 
-		utter.onstart = () => options.onStart?.();
-		utter.onend = finish;
-		utter.onerror = finish;
+			const fallbackToWebSpeech = () => {
+				if (ended || token !== activeSpeakToken) return;
+				if (activeAudioEl === el) {
+					el.pause();
+					activeAudioEl = null;
+				}
+				speakWithWebSpeech(token, options);
+			};
 
-		// Safety timeout so equalizer never gets stuck on quirks
-		const safetyMs = Math.max(4000, clean.length * 140);
-		window.setTimeout(finish, safetyMs);
+			el.onplaying = () => {
+				if (token !== activeSpeakToken) return;
+				options.onStart?.();
+			};
+			el.onended = finish;
+			el.onerror = fallbackToWebSpeech;
 
-		synth.speak(utter);
-		return true;
-	} catch {
-		options.onUnsupported?.();
-		return false;
+			void el.play().catch(fallbackToWebSpeech);
+			return true;
+		} catch {
+			return speakWithWebSpeech(token, options);
+		}
 	}
+
+	return speakWithWebSpeech(token, options);
 }
 
 export function stopSpeaking(): void {
+	activeSpeakToken += 1;
+	clearTimers();
+
+	if (activeAudioEl) {
+		try {
+			activeAudioEl.onplaying = null;
+			activeAudioEl.onended = null;
+			activeAudioEl.onerror = null;
+			activeAudioEl.pause();
+			activeAudioEl.currentTime = 0;
+		} catch {
+			// Ignore
+		}
+		activeAudioEl = null;
+	}
+
+	activeUtterance = null;
 	if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
 	try {
-		window.speechSynthesis.cancel();
+		if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+			window.speechSynthesis.cancel();
+		}
 	} catch {
 		// Ignore
 	}

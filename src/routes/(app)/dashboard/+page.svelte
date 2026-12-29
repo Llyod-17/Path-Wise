@@ -166,13 +166,13 @@
 					class="grid grid-cols-3 divide-x-2 divide-outline border-y-2 border-outline py-4"
 				>
 					<div class="pr-3">
-						<span class="pw-mono text-[10px] uppercase text-on-surface-muted">ROUTE PROGRESS</span>
+						<span class="pw-mono text-[11px] uppercase text-on-surface-muted">ROUTE PROGRESS</span>
 						<div bind:this={progressEl} class="pw-display mt-1 text-5xl leading-none sm:text-6xl">
 							{expedition.overallProgressPct}%
 						</div>
 					</div>
 					<div class="px-3">
-						<span class="pw-mono text-[10px] uppercase text-on-surface-muted">TOTAL POINTS</span>
+						<span class="pw-mono text-[11px] uppercase text-on-surface-muted">TOTAL POINTS</span>
 						<div
 							bind:this={pointsEl}
 							class="pw-display mt-1 text-5xl leading-none text-secondary sm:text-6xl"
@@ -181,7 +181,7 @@
 						</div>
 					</div>
 					<div class="pl-3">
-						<span class="pw-mono text-[10px] uppercase text-on-surface-muted">STAMPS</span>
+						<span class="pw-mono text-[11px] uppercase text-on-surface-muted">STAMPS</span>
 						<div bind:this={stampsEl} class="pw-display mt-1 text-5xl leading-none sm:text-6xl">
 							{String(expedition.completedCount).padStart(2, '0')}
 						</div>
@@ -231,14 +231,19 @@
 							).toUpperCase()}
 						</span>
 						<div
-							class="pw-mono absolute right-3 bottom-3 left-3 flex items-center justify-between border border-outline bg-surface-dark px-3 py-1.5 text-[11px] uppercase text-on-surface-dark"
+							class="pw-mono absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2 border border-outline bg-surface-dark px-3 py-1 text-[11px] uppercase text-on-surface-dark"
 						>
 							<span>
 								CHECKPOINT {String(expedition.completedCount).padStart(2, '0')} OF {String(
 									expedition.totalMissionsCount
 								).padStart(2, '0')}
 							</span>
-							<a href="/journey" class="font-bold text-accent underline">INTERACTIVE MAP →</a>
+							<a
+								href="/journey"
+								class="inline-flex min-h-[44px] items-center font-bold text-accent underline"
+							>
+								INTERACTIVE MAP →
+							</a>
 						</div>
 					</div>
 				</div>
@@ -361,7 +366,10 @@
 						{expedition.locale === 'id' ? 'REKOMENDASI RUTEMU' : 'RECOMMENDED FOR YOUR ROUTE'}
 					</h2>
 				</div>
-				<a href="/explore" class="pw-mono text-xs font-bold uppercase text-secondary underline">
+				<a
+					href="/explore"
+					class="pw-mono inline-flex min-h-[44px] items-center text-xs font-bold uppercase text-secondary underline"
+				>
 					{expedition.locale === 'id'
 						? `ARSIP SEMUA ${MISSIONS.length} →`
 						: `ARCHIVE ALL ${MISSIONS.length} →`}
@@ -444,7 +452,7 @@
 								</div>
 
 								<div
-									class="pw-ticket-perforation mt-3 flex items-center justify-between pt-2.5 text-xs"
+									class="pw-ticket-perforation mt-3 flex items-center justify-between pt-2 text-xs"
 								>
 									<span class="pw-mono text-[11px] font-bold">
 										{item.mission.durationMinutes}M · +{item.mission.points} PTS
@@ -452,7 +460,7 @@
 									<a
 										href="/missions/{item.mission.id}"
 										onclick={() => audio.tap()}
-										class="pw-mono font-bold uppercase text-secondary underline"
+										class="pw-mono inline-flex min-h-[44px] items-center px-2 font-bold uppercase text-secondary underline"
 									>
 										OPEN ↗
 									</a>
@@ -468,7 +476,7 @@
 	<!-- 04 // SKILL PROGRESSION CORRIDOR · DARK HALFTONE BAND -->
 	<section
 		data-scroll-band
-		class="pw-halftone-lime relative -mx-4 overflow-hidden border-y-2 border-outline bg-surface-dark px-4 py-10 text-on-surface-dark md:-mx-12 md:px-12"
+		class="pw-halftone-lime relative -mx-4 overflow-hidden border-y-2 border-outline bg-surface-dark px-4 py-10 text-on-surface-dark md:-mx-10 md:px-10 lg:-mx-12 lg:px-12"
 	>
 		<span aria-hidden="true" class="pw-watermark-dark pointer-events-none absolute -top-6 right-8">
 			04
@@ -601,8 +609,18 @@
 						: 'NO CREW ASSIGNED YET'}
 				</span>
 				<div class="flex gap-4">
-					<a href="/passport" class="font-bold text-secondary underline">OPEN PASSPORT →</a>
-					<a href="/teams" class="font-bold text-on-surface underline">TEAMS →</a>
+					<a
+						href="/passport"
+						class="inline-flex min-h-[44px] items-center font-bold text-secondary underline"
+					>
+						OPEN PASSPORT →
+					</a>
+					<a
+						href="/teams"
+						class="inline-flex min-h-[44px] items-center font-bold text-on-surface underline"
+					>
+						TEAMS →
+					</a>
 				</div>
 			</div>
 		</div>

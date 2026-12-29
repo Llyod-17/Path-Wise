@@ -5,7 +5,7 @@
 </script>
 
 <div
-	class="no-print pointer-events-none fixed right-4 bottom-20 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 md:bottom-6"
+	class="no-print pointer-events-none fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 lg:bottom-6"
 	aria-live="polite"
 >
 	{#each toasts.items as item (item.id)}

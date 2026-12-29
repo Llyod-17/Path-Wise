@@ -262,38 +262,16 @@
 	>
 		{expedition.locale === 'id' ? 'Lewati ke konten utama' : 'Skip to main content'}
 	</a>
-	<!-- TOP EDITORIAL DISPATCH BAR -->
-	<div class="border-b-2 border-outline bg-surface-dark text-on-surface-dark">
-		<div
-			class="pw-mono mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-[11px] uppercase md:px-12"
-		>
-			<div class="flex items-center gap-4">
-				<span class="inline-flex items-center gap-1.5">
-					<span class="inline-block h-2 w-2 rounded-full bg-accent"></span>
-					<span>THE UNCONVENTIONAL ATLAS // EDITION 2026</span>
-				</span>
-				<span class="hidden text-outline-subtle md:inline">|</span>
-				<span class="hidden md:inline">35.6762° N, 139.6503° E</span>
-			</div>
-			<div class="flex items-center gap-3">
-				<span>EXPLORER: {expedition.state.profile.displayName || 'GUEST'}</span>
-				<span class="bg-accent px-1.5 py-0.5 font-bold text-on-accent">
-					{expedition.totalPoints} PTS · {expedition.completedCount}/{expedition.totalMissionsCount} STAMPS
-				</span>
-			</div>
-		</div>
-	</div>
-
 	<!-- PRIMARY EDITORIAL HEADER -->
 	<header class="sticky top-0 z-30 border-b-2 border-outline bg-surface">
 		<div
-			class="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3.5 md:px-12"
+			class="mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3.5 md:px-12"
 		>
 			<a
 				href="/"
 				onclick={() => audio.tap()}
 				aria-label="PathWise Home"
-				class="text-on-surface no-underline"
+				class="inline-flex min-h-[44px] shrink-0 items-center text-on-surface no-underline"
 			>
 				<PathWiseLogo variant="lockup" tag="LANGKAH DUNIA" size="md" />
 			</a>
@@ -329,12 +307,15 @@
 				{/each}
 			</nav>
 
-			<div class="flex items-center gap-2">
+			<div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
 				<SoundToggle />
 				<LanguageToggle />
-				<a href="/onboarding" class="pw-btn pw-btn-primary text-xs sm:text-sm">
-					<span>{expedition.locale === 'id' ? 'Mulai Ekspedisi' : 'Start Expedition'}</span>
-					<ArrowUpRight class="h-4 w-4" aria-hidden="true" />
+				<a href="/onboarding" class="pw-btn pw-btn-primary px-2.5 text-xs sm:px-4 sm:text-sm">
+					<span class="sm:hidden">{expedition.locale === 'id' ? 'Mulai' : 'Start'}</span>
+					<span class="hidden sm:inline">
+						{expedition.locale === 'id' ? 'Mulai Ekspedisi' : 'Start Expedition'}
+					</span>
+					<ArrowUpRight class="hidden h-4 w-4 sm:inline" aria-hidden="true" />
 				</a>
 			</div>
 		</div>
@@ -395,13 +376,13 @@
 
 						<div
 							data-stagger
-							class="grid grid-cols-1 gap-5 border-t-2 border-outline pt-5 sm:grid-cols-12"
+							class="grid grid-cols-1 gap-4 border-t-2 border-outline pt-4 sm:grid-cols-12 sm:gap-5 sm:pt-5"
 						>
 							<p class="text-sm leading-relaxed text-on-surface sm:col-span-7">
 								{expedition.dict.landing.heroDesc}
 							</p>
 							<div class="border-l-2 border-outline pl-4 sm:col-span-5">
-								<span class="pw-mono text-[10px] uppercase text-on-surface-muted">
+								<span class="pw-mono text-[11px] uppercase text-on-surface-muted">
 									ACTIVE CORRIDOR // YEN
 								</span>
 								<p class="pw-display mt-0.5 text-4xl leading-none text-on-surface">
@@ -411,6 +392,21 @@
 									{expedition.totalMissionsCount} MISSIONS · {CITIES.length} CITY NODES
 								</p>
 							</div>
+						</div>
+
+						<!-- Primary CTAs kept above the fold on mobile -->
+						<div data-stagger class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+							<a href="/onboarding" class="pw-btn pw-btn-primary px-6 py-3 text-sm">
+								<span>{expedition.dict.landing.startSetup}</span>
+								<ArrowUpRight class="h-4 w-4" aria-hidden="true" />
+							</a>
+							<button
+								type="button"
+								onclick={launchJudgeDemo}
+								class="pw-btn pw-btn-secondary px-6 py-3 text-sm"
+							>
+								{expedition.dict.landing.tryJudgeDemo}
+							</button>
 						</div>
 
 						<!-- Interactive Adaptive Time Window Filter -->
@@ -432,7 +428,7 @@
 											windowFilter = opt.mins;
 										}}
 										aria-pressed={windowFilter === opt.mins}
-										class="pw-mono min-h-[40px] border-2 border-outline px-3 py-1.5 text-xs font-bold uppercase transition-colors {windowFilter ===
+										class="pw-mono min-h-[44px] border-2 border-outline px-3 py-1.5 text-xs font-bold uppercase transition-colors {windowFilter ===
 										opt.mins
 											? 'bg-accent text-on-accent shadow-[2px_2px_0px_#191919]'
 											: 'bg-surface-card text-on-surface hover:bg-surface-muted'}"
@@ -441,20 +437,6 @@
 									</button>
 								{/each}
 							</div>
-						</div>
-
-						<div data-stagger class="flex flex-wrap gap-3">
-							<a href="/onboarding" class="pw-btn pw-btn-primary px-6 py-3 text-sm">
-								<span>{expedition.dict.landing.startSetup}</span>
-								<ArrowUpRight class="h-4 w-4" aria-hidden="true" />
-							</a>
-							<button
-								type="button"
-								onclick={launchJudgeDemo}
-								class="pw-btn pw-btn-secondary px-6 py-3 text-sm"
-							>
-								{expedition.dict.landing.tryJudgeDemo}
-							</button>
 						</div>
 					</div>
 
@@ -618,7 +600,7 @@
 					</div>
 					<a
 						href="/journey"
-						class="pw-mono font-bold uppercase text-accent underline underline-offset-4"
+						class="pw-mono inline-flex min-h-[44px] items-center font-bold uppercase text-accent underline underline-offset-4"
 					>
 						OPEN LIVING ATLAS →
 					</a>
@@ -731,10 +713,15 @@
 					</div>
 
 					<div
-						class="pw-mono mt-6 flex items-center justify-between border-t-2 border-outline bg-surface-card px-4 py-2.5 text-[11px] uppercase text-on-surface-muted"
+						class="pw-mono mt-6 flex flex-wrap items-center justify-between gap-2 border-t-2 border-outline bg-surface-card px-4 py-1 text-[11px] uppercase text-on-surface-muted"
 					>
 						<span>INSPECT ANY STAMP TO OPEN MISSION BRIEFING</span>
-						<a href="/passport" class="font-bold text-secondary underline">OPEN ARCHIVE →</a>
+						<a
+							href="/passport"
+							class="inline-flex min-h-[44px] items-center font-bold text-secondary underline"
+						>
+							OPEN ARCHIVE →
+						</a>
 					</div>
 				</div>
 

@@ -8,7 +8,8 @@ import {
 	playTapSfx,
 	playTimerBellSfx,
 	speakText,
-	stopSpeaking
+	stopSpeaking,
+	updateActiveSpeechRate
 } from '#lib/utils/audio';
 
 const SFX_KEY = 'pathwise_sfx_enabled_v1';
@@ -16,7 +17,7 @@ const SFX_KEY = 'pathwise_sfx_enabled_v1';
 class AudioStore {
 	sfxEnabled = $state(true);
 	speakingId = $state<string | null>(null);
-	speechRate = $state<0.72 | 0.96>(0.96);
+	speechRate = $state<0.72 | 1>(1);
 	unsupportedNotice = $state(false);
 	private initialized = false;
 
@@ -45,7 +46,8 @@ class AudioStore {
 	}
 
 	toggleSpeed() {
-		this.speechRate = this.speechRate === 0.96 ? 0.72 : 0.96;
+		this.speechRate = this.speechRate === 1 ? 0.72 : 1;
+		updateActiveSpeechRate(this.speechRate);
 		this.tap();
 	}
 

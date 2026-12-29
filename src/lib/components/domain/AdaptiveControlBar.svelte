@@ -27,7 +27,7 @@
 		</div>
 
 		<div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-			<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Interests">
+			<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Interests">
 				{#each categories as cat (cat)}
 					<button
 						type="button"
@@ -36,7 +36,7 @@
 							expedition.toggleInterest(cat);
 						}}
 						aria-pressed={expedition.state.profile.interests.includes(cat)}
-						class="pw-mono min-h-[38px] border-2 border-outline px-3 py-1 text-xs font-bold uppercase transition-colors {expedition.state.profile.interests.includes(
+						class="pw-mono min-h-[44px] border-2 border-outline px-3 py-1.5 text-xs font-bold uppercase transition-colors {expedition.state.profile.interests.includes(
 							cat
 						)
 							? 'bg-accent text-on-accent'
@@ -49,7 +49,7 @@
 
 			<div class="hidden h-6 w-0.5 bg-outline sm:block" aria-hidden="true"></div>
 
-			<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Available minutes">
+			<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Available minutes">
 				<Clock class="mr-0.5 h-4 w-4 text-on-surface-muted" aria-hidden="true" />
 				{#each timeWindows as mins (mins)}
 					<button
@@ -59,7 +59,7 @@
 							expedition.setAvailableMinutes(mins);
 						}}
 						aria-pressed={expedition.state.profile.availableMinutes === mins}
-						class="pw-mono min-h-[38px] min-w-[48px] border-2 border-outline px-2.5 py-1 text-xs font-bold uppercase transition-colors {expedition
+						class="pw-mono min-h-[44px] min-w-[52px] border-2 border-outline px-2.5 py-1.5 text-xs font-bold uppercase transition-colors {expedition
 							.state.profile.availableMinutes === mins
 							? 'bg-surface-dark text-on-surface-dark'
 							: 'bg-surface-card text-on-surface hover:bg-accent'}"

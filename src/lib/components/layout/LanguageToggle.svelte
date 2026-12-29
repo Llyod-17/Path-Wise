@@ -24,7 +24,7 @@
 		type="button"
 		onclick={() => pickLocale('en')}
 		aria-pressed={expedition.locale === 'en'}
-		class="pw-mono min-h-[36px] min-w-[38px] px-2.5 text-xs font-medium uppercase transition-colors {expedition.locale ===
+		class="pw-mono min-h-[44px] min-w-[44px] px-2.5 text-xs font-bold uppercase transition-colors {expedition.locale ===
 		'en'
 			? 'bg-surface-dark text-on-surface-dark'
 			: 'bg-surface-card text-on-surface hover:bg-accent'}"
@@ -35,7 +35,7 @@
 		type="button"
 		onclick={() => pickLocale('id')}
 		aria-pressed={expedition.locale === 'id'}
-		class="pw-mono min-h-[36px] min-w-[38px] border-l-2 border-outline px-2.5 text-xs font-medium uppercase transition-colors {expedition.locale ===
+		class="pw-mono min-h-[44px] min-w-[44px] border-l-2 border-outline px-2.5 text-xs font-bold uppercase transition-colors {expedition.locale ===
 		'id'
 			? 'bg-surface-dark text-on-surface-dark'
 			: 'bg-surface-card text-on-surface hover:bg-accent'}"

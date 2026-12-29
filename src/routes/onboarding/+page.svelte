@@ -91,21 +91,26 @@
 <div class="flex min-h-screen flex-col bg-surface text-on-surface" bind:this={rootEl}>
 	<header class="border-b-2 border-outline bg-surface">
 		<div
-			class="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3.5 md:px-12"
+			class="mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3.5 md:px-12"
 		>
 			<a
 				href="/"
 				onclick={() => audio.tap()}
 				aria-label="PathWise Home"
-				class="text-on-surface no-underline"
+				class="inline-flex min-h-[44px] shrink-0 items-center text-on-surface no-underline"
 			>
 				<PathWiseLogo variant="lockup" tag="LANGKAH DUNIA" size="md" />
 			</a>
-			<div class="flex items-center gap-2">
+			<div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
 				<SoundToggle />
 				<LanguageToggle />
-				<button type="button" onclick={loadDemo} class="pw-btn pw-btn-secondary text-xs">
-					DEMO PRESET
+				<button
+					type="button"
+					onclick={loadDemo}
+					class="pw-btn pw-btn-secondary px-2.5 text-xs sm:px-4"
+				>
+					<span class="sm:hidden">DEMO</span>
+					<span class="hidden sm:inline">DEMO PRESET</span>
 				</button>
 			</div>
 		</div>

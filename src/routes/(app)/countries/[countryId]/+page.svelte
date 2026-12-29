@@ -56,7 +56,10 @@
 {:else}
 	<div class="space-y-8" bind:this={rootEl}>
 		<div class="pw-mono flex flex-wrap items-center justify-between gap-2 text-xs uppercase">
-			<a href="/countries" class="inline-flex items-center gap-1.5 text-secondary underline">
+			<a
+				href="/countries"
+				class="inline-flex min-h-[44px] items-center gap-1.5 text-secondary underline"
+			>
 				<ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
 				{expedition.dict.countries.backToCountries}
 			</a>

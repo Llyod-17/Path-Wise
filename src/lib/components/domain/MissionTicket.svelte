@@ -134,7 +134,7 @@
 							{item.mission.durationMinutes}
 							{expedition.dict.common.minutesShort} · +{item.mission.points} PTS
 						</span>
-						<span class="pw-mono text-[10px] uppercase text-secondary">
+						<span class="pw-mono text-[11px] uppercase text-secondary">
 							{item.mission.globalContext.coordinates}
 						</span>
 					</div>
@@ -162,7 +162,7 @@
 									showBreakdown = !showBreakdown;
 								}}
 								aria-expanded={showBreakdown}
-								class="pw-mono inline-flex min-h-[36px] items-center gap-1 text-[11px] font-bold uppercase text-secondary underline underline-offset-4"
+								class="pw-mono inline-flex min-h-[44px] items-center gap-1 px-1 text-[11px] font-bold uppercase text-secondary underline underline-offset-4"
 							>
 								<span>{item.score.total}% FIT</span>
 								{#if showBreakdown}
@@ -180,7 +180,7 @@
 						<a
 							href="/missions/{item.mission.id}"
 							onclick={() => audio.tap()}
-							class="pw-btn min-h-[38px] px-3.5 py-1 text-xs {item.completed
+							class="pw-btn min-h-[44px] px-3.5 py-1.5 text-xs {item.completed
 								? 'pw-btn-secondary'
 								: lockedPreview
 									? 'bg-surface-dark text-on-surface-dark hover:bg-accent hover:text-on-accent'

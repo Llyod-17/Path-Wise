@@ -112,27 +112,27 @@
 			type="button"
 			onclick={startTimer}
 			disabled={disabled || running || displaySeconds === 0}
-			class="pw-btn pw-btn-primary text-xs"
+			class="pw-btn pw-btn-primary px-2 text-xs sm:px-3"
 		>
-			<Play class="h-3.5 w-3.5" aria-hidden="true" />
+			<Play class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 			START
 		</button>
 		<button
 			type="button"
 			onclick={handlePause}
 			disabled={disabled || !running}
-			class="pw-btn pw-btn-secondary text-xs"
+			class="pw-btn pw-btn-secondary px-2 text-xs sm:px-3"
 		>
-			<Pause class="h-3.5 w-3.5" aria-hidden="true" />
+			<Pause class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 			PAUSE
 		</button>
 		<button
 			type="button"
 			onclick={resetTimer}
 			{disabled}
-			class="pw-btn border-outline-subtle bg-surface-dark text-xs text-on-surface-dark hover:bg-accent hover:text-on-accent"
+			class="pw-btn border-outline-subtle bg-surface-dark px-2 text-xs text-on-surface-dark hover:bg-accent hover:text-on-accent sm:px-3"
 		>
-			<RotateCcw class="h-3.5 w-3.5" aria-hidden="true" />
+			<RotateCcw class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 			RESET
 		</button>
 	</div>

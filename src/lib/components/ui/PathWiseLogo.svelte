@@ -8,13 +8,13 @@
 
 	let { variant = 'lockup', tag = 'ATLAS 26', size = 'md', dark = false }: Props = $props();
 
-	let markPx = $derived(size === 'sm' ? 32 : size === 'lg' ? 46 : 40);
+	let markPx = $derived(size === 'sm' ? 32 : size === 'lg' ? 46 : 36);
 	let wordmarkClass = $derived(
 		size === 'sm'
-			? 'text-[28px]'
+			? 'text-[24px] sm:text-[28px]'
 			: size === 'lg'
-				? 'text-[36px] md:text-[48px]'
-				: 'text-[32px] md:text-[42px]'
+				? 'text-[34px] md:text-[46px]'
+				: 'text-[24px] sm:text-[32px] xl:text-[40px]'
 	);
 </script>
 
@@ -91,7 +91,7 @@
 	</div>
 {:else}
 	<!-- HYBRID A+B+C MARK (+ OPTIONAL EDITORIAL LOCKUP) -->
-	<span class="pw-logo-group inline-flex shrink-0 items-center gap-2.5">
+	<span class="pw-logo-group inline-flex shrink-0 items-center gap-2 sm:gap-2.5">
 		<span class="pw-logo-emblem inline-flex shrink-0 items-center justify-center">
 			<svg
 				viewBox="0 0 64 64"
@@ -165,7 +165,7 @@
 				</span>
 				{#if tag}
 					<span
-						class="pw-mono hidden border-2 border-outline bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-on-primary shadow-[2px_2px_0px_#191919] sm:inline-block"
+						class="pw-mono hidden border-2 border-outline bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-on-primary shadow-[2px_2px_0px_#191919] 2xl:inline-block"
 					>
 						{tag}
 					</span>

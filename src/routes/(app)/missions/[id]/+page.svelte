@@ -148,6 +148,7 @@
 	};
 
 	let rootEl = $state<HTMLElement | null>(null);
+	let stepListEl = $state<HTMLOListElement | null>(null);
 	let mission = $derived(getMissionById(page.params.id ?? ''));
 	let completion = $derived(mission ? expedition.state.completions[mission.id] : undefined);
 	let culturalCard = $derived(mission ? getCulturalCardById(mission.culturalCardId) : undefined);
@@ -331,6 +332,17 @@
 		}
 	});
 
+	$effect(() => {
+		const _step = currentStep;
+		const _id = mission?.id;
+		if (_step && _id && stepListEl && typeof window !== 'undefined') {
+			void tick().then(() => {
+				const activeBtn = stepListEl?.querySelector<HTMLElement>('[aria-current="step"]');
+				activeBtn?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+			});
+		}
+	});
+
 	function handleWindowKeydown(e: KeyboardEvent) {
 		if (!showCeremonyModal) return;
 		if (e.key === 'Escape') {
@@ -501,27 +513,32 @@
 		{/if}
 
 		<div class="grid grid-cols-1 gap-6 lg:grid-cols-[268px_minmax(0,1fr)] lg:gap-8">
-			<!-- EXPEDITION OUTLINE SIDEBAR (ARCHIVE PAPER CARD) -->
+			<!-- EXPEDITION OUTLINE SIDEBAR (COMPACT HORIZONTAL AUTO-SCROLL ON MOBILE, FULL SIDEBAR ON DESKTOP) -->
 			<aside class="lg:sticky lg:top-28 lg:self-start">
-				<div class="pw-card-shadow p-4">
-					<div class="flex items-end justify-between border-b-2 border-outline pb-2.5">
+				<div
+					class="border-2 border-outline bg-surface-card p-2.5 lg:p-4 lg:shadow-[5px_5px_0px_#191919]"
+				>
+					<div class="hidden items-end justify-between border-b-2 border-outline pb-2.5 lg:flex">
 						<span class="pw-mono text-xs font-bold uppercase text-on-surface">
 							{expedition.dict.missionDetail.outlineTitle}
 						</span>
-						<span class="pw-mono text-[10px] font-bold uppercase text-secondary">
+						<span class="pw-mono text-[11px] font-bold uppercase text-secondary">
 							{String(currentStep).padStart(2, '0')}/06
 						</span>
 					</div>
 
-					<ol class="mt-3 flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+					<ol
+						bind:this={stepListEl}
+						class="pw-scroll-strip flex snap-x gap-2 overflow-x-auto lg:mt-3 lg:flex-col lg:overflow-visible"
+					>
 						{#each stepItems as step, idx (step.n)}
-							<li class="shrink-0 lg:shrink">
+							<li class="shrink-0 snap-center lg:shrink">
 								<button
 									type="button"
 									onclick={() => goToStep(idx + 1)}
 									disabled={step.state === 'locked'}
 									aria-current={step.state === 'active' ? 'step' : undefined}
-									class="pw-mono flex min-h-[44px] w-full items-center justify-between gap-3 border-2 px-3 py-2 text-left text-[11px] font-bold uppercase transition-colors {step.state ===
+									class="pw-mono flex min-h-[44px] w-full items-center justify-between gap-2.5 border-2 px-3 py-2 text-left text-[11px] font-bold uppercase transition-colors {step.state ===
 									'active'
 										? 'border-outline bg-primary text-on-primary shadow-[2px_2px_0px_#191919]'
 										: step.state === 'done'
@@ -606,7 +623,7 @@
 
 			<!-- MAIN EDITORIAL STAGE -->
 			<section class="pw-crop-frame pw-card-shadow min-w-0 overflow-hidden">
-				<div class="pw-halftone border-b-2 border-outline bg-surface px-5 py-5 sm:px-7">
+				<div class="pw-halftone border-b-2 border-outline bg-surface px-4 py-4 sm:px-7 sm:py-5">
 					<div class="flex flex-wrap items-center gap-2">
 						<span class="pw-sticker bg-surface-dark text-accent">
 							{currentStepDef.n} // {currentStepDef.tag}
@@ -710,7 +727,7 @@
 								<a
 									href={nextCountryRoute}
 									onclick={() => audio.tap()}
-									class="pw-mono text-xs font-bold uppercase text-secondary underline underline-offset-4"
+									class="pw-mono inline-flex min-h-[44px] items-center text-xs font-bold uppercase text-secondary underline underline-offset-4"
 								>
 									{expedition.locale === 'id' ? 'KORIDOR NEGARA:' : 'COUNTRY CORRIDOR:'}
 									{loc(country?.label ?? { id: 'Negara', en: 'Country' }, expedition.locale)} ·
@@ -884,6 +901,7 @@
 									quest={mission.miniQuest}
 									passed={miniQuestPassed || Boolean(completion)}
 									disabled={isPreview || Boolean(completion)}
+									hideTitle={true}
 									onPass={() => {
 										if (isPreview || completion) return;
 										miniQuestPassed = true;
@@ -1041,7 +1059,7 @@
 												<button
 													type="button"
 													onclick={() => goToStep(4, true)}
-													class="pw-mono mt-2 self-start text-[11px] font-bold uppercase text-secondary underline"
+													class="pw-mono mt-2 inline-flex min-h-[44px] items-center self-start border-2 border-outline bg-surface-card px-3 py-1 text-[11px] font-bold uppercase text-secondary transition-colors hover:bg-accent hover:text-on-accent"
 												>
 													{expedition.locale === 'id' ? 'Buka Langkah 04 →' : 'Go to Step 04 →'}
 												</button>
@@ -1069,7 +1087,7 @@
 												<button
 													type="button"
 													onclick={() => goToStep(5, true)}
-													class="pw-mono mt-2 self-start text-[11px] font-bold uppercase text-secondary underline"
+													class="pw-mono mt-2 inline-flex min-h-[44px] items-center self-start border-2 border-outline bg-surface-card px-3 py-1 text-[11px] font-bold uppercase text-secondary transition-colors hover:bg-accent hover:text-on-accent"
 												>
 													{expedition.locale === 'id'
 														? 'Tulis di Langkah 05 →'
@@ -1119,7 +1137,7 @@
 																[idx]: e.currentTarget.checked
 															};
 														}}
-														class="mt-0.5 h-4 w-4 accent-outline"
+														class="mt-0.5 h-5 w-5 shrink-0 accent-outline"
 													/>
 													<span>{loc(criterion, expedition.locale)}</span>
 												</label>

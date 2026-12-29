@@ -13,9 +13,10 @@
 		passed: boolean;
 		onPass: () => void;
 		disabled?: boolean;
+		hideTitle?: boolean;
 	}
 
-	let { quest, passed, onPass, disabled = false }: Props = $props();
+	let { quest, passed, onPass, disabled = false, hideTitle = false }: Props = $props();
 
 	let quizAnswers = $state<Record<number, number>>({});
 	let quizSubmitted = $state(false);
@@ -96,9 +97,11 @@
 			<span class="pw-mono bg-accent px-2 py-0.5 text-[11px] font-bold uppercase text-on-accent">
 				INTERACTIVE QUEST // {quest.kind.toUpperCase()}
 			</span>
-			<h3 class="pw-display mt-2 text-3xl text-on-surface-dark sm:text-4xl">
-				{loc(quest.title, expedition.locale).toUpperCase()}
-			</h3>
+			{#if !hideTitle}
+				<h3 class="pw-display mt-2 text-3xl text-on-surface-dark sm:text-4xl">
+					{loc(quest.title, expedition.locale).toUpperCase()}
+				</h3>
+			{/if}
 		</div>
 
 		{#if passed}
@@ -189,11 +192,11 @@
 							{disabled}
 							onclick={() => guessMyth(idx, true)}
 							aria-pressed={mythGuesses[idx] === true}
-							class="pw-btn min-h-[38px] px-4 text-xs disabled:cursor-not-allowed disabled:opacity-50 {mythGuesses[
+							class="pw-btn min-h-[44px] px-4 text-xs disabled:cursor-not-allowed disabled:opacity-50 {mythGuesses[
 								idx
 							] === true
 								? 'bg-primary text-on-primary'
-								: 'border-outline-subtle/50 bg-surface-dark text-on-surface-dark hover:border-primary'}"
+								: 'border-outline-subtle/70 bg-surface-dark text-on-surface-dark hover:border-primary'}"
 						>
 							{expedition.locale === 'id' ? 'MITOS' : 'MYTH'}
 						</button>
@@ -202,11 +205,11 @@
 							{disabled}
 							onclick={() => guessMyth(idx, false)}
 							aria-pressed={mythGuesses[idx] === false}
-							class="pw-btn min-h-[38px] px-4 text-xs disabled:cursor-not-allowed disabled:opacity-50 {mythGuesses[
+							class="pw-btn min-h-[44px] px-4 text-xs disabled:cursor-not-allowed disabled:opacity-50 {mythGuesses[
 								idx
 							] === false
 								? 'bg-accent text-on-accent'
-								: 'border-outline-subtle/50 bg-surface-dark text-on-surface-dark hover:border-accent'}"
+								: 'border-outline-subtle/70 bg-surface-dark text-on-surface-dark hover:border-accent'}"
 						>
 							{expedition.locale === 'id' ? 'REALITA' : 'REALITY'}
 						</button>
@@ -234,7 +237,7 @@
 				<button
 					type="button"
 					onclick={() => audio.toggleSpeed()}
-					class="pw-mono border-2 border-accent px-2.5 py-1 text-[11px] font-bold uppercase transition-colors {audio.speechRate <
+					class="pw-mono min-h-[44px] border-2 border-accent px-3 py-1.5 text-[11px] font-bold uppercase transition-colors {audio.speechRate <
 					0.9
 						? 'bg-accent text-on-accent'
 						: 'bg-surface-dark text-accent hover:bg-accent hover:text-on-accent'}"
@@ -245,7 +248,7 @@
 
 			<div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
 				{#each quest.cards as card, idx (idx)}
-					<div class="pw-flip-scene h-[182px]">
+					<div class="pw-flip-scene h-[212px]">
 						<div class="pw-flip-card h-full w-full {flippedIds[idx] ? 'is-flipped' : ''}">
 							<!-- Front -->
 							<div
@@ -255,9 +258,9 @@
 									type="button"
 									{disabled}
 									onclick={() => flipCard(idx)}
-									class="text-left disabled:cursor-not-allowed"
+									class="min-h-[44px] text-left disabled:cursor-not-allowed"
 								>
-									<span class="pw-mono text-[10px] uppercase text-accent">CARD 0{idx + 1}</span>
+									<span class="pw-mono text-[11px] uppercase text-accent">CARD 0{idx + 1}</span>
 									<span class="mt-1 block text-sm font-bold text-on-surface-dark">
 										{loc(card.front, expedition.locale)}
 									</span>
@@ -273,9 +276,9 @@
 										type="button"
 										{disabled}
 										onclick={() => flipCard(idx)}
-										class="pw-mono inline-flex items-center gap-1 text-[11px] uppercase text-accent underline disabled:cursor-not-allowed disabled:opacity-50"
+										class="pw-mono inline-flex min-h-[44px] items-center gap-1.5 border border-accent/60 px-3 py-1 text-[11px] font-bold uppercase text-accent transition-colors hover:bg-accent hover:text-on-accent disabled:cursor-not-allowed disabled:opacity-50"
 									>
-										<RotateCw class="h-3 w-3" aria-hidden="true" />
+										<RotateCw class="h-3.5 w-3.5" aria-hidden="true" />
 										FLIP CARD
 									</button>
 									{#if card.speechLang}
@@ -303,9 +306,9 @@
 										type="button"
 										{disabled}
 										onclick={() => flipCard(idx)}
-										class="pw-mono inline-flex items-center gap-1 text-[11px] font-bold uppercase text-on-accent underline disabled:cursor-not-allowed disabled:opacity-50"
+										class="pw-mono inline-flex min-h-[44px] items-center gap-1.5 border-2 border-outline bg-surface-card px-3 py-1 text-[11px] font-bold uppercase text-on-surface hover:bg-surface-dark hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
 									>
-										<RotateCw class="h-3 w-3" aria-hidden="true" />
+										<RotateCw class="h-3.5 w-3.5" aria-hidden="true" />
 										FRONT
 									</button>
 									{#if card.speechLang}
@@ -314,7 +317,7 @@
 											text={loc(card.front, 'en')}
 											lang={card.speechLang}
 											label="LISTEN"
-											variant="compact"
+											variant="dark"
 											showSpeed={false}
 										/>
 									{/if}

@@ -4,8 +4,8 @@
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import type { GlobalContext } from '#lib/types/domain';
 	import { animateSvgPaths } from '#lib/utils/motion';
-	import { Check, Lock } from 'lucide-svelte';
-	import { onMount } from 'svelte';
+	import { Check, Lock, MoveHorizontal } from 'lucide-svelte';
+	import { onMount, tick } from 'svelte';
 
 	interface Props {
 		selectedCityId: GlobalContext['cityId'];
@@ -14,6 +14,8 @@
 
 	let { selectedCityId, onSelectCity }: Props = $props();
 	let svgOverlayEl = $state<SVGSVGElement | null>(null);
+	let mapScrollEl = $state<HTMLElement | null>(null);
+	let chipStripEl = $state<HTMLElement | null>(null);
 
 	type LabelDir = 'left' | 'right' | 'top' | 'bottom';
 
@@ -209,19 +211,44 @@
 		return 'top-full left-1/2 mt-1.5 -translate-x-1/2';
 	}
 
+	async function centerSelectedOnMobile(smooth = true) {
+		await tick();
+		if (mapScrollEl && mapScrollEl.scrollWidth > mapScrollEl.clientWidth + 4) {
+			const targetX = (selectedPin.leftPct / 100) * mapScrollEl.scrollWidth;
+			const desiredLeft = Math.max(0, targetX - mapScrollEl.clientWidth / 2);
+			mapScrollEl.scrollTo({ left: desiredLeft, behavior: smooth ? 'smooth' : 'auto' });
+		}
+		if (chipStripEl) {
+			const activeChip = chipStripEl.querySelector<HTMLElement>('[aria-pressed="true"]');
+			activeChip?.scrollIntoView({
+				inline: 'center',
+				block: 'nearest',
+				behavior: smooth ? 'smooth' : 'auto'
+			});
+		}
+	}
+
 	function selectNode(cityId: GlobalContext['cityId']) {
 		audio.pin();
 		onSelectCity(cityId);
 	}
 
+	$effect(() => {
+		const _selected = selectedCityId;
+		if (_selected && typeof window !== 'undefined') {
+			void centerSelectedOnMobile(true);
+		}
+	});
+
 	onMount(() => {
+		void centerSelectedOnMobile(false);
 		if (!svgOverlayEl) return;
 		const paths = svgOverlayEl.querySelectorAll<SVGPathElement>('[data-route-path]');
 		animateSvgPaths(paths, { duration: 0.9, stagger: 0.14, delay: 0.08 });
 	});
 </script>
 
-<!-- 03 // THE LIVING ATLAS CANVAS (EXPERIMENTAL CARTOGRAPHY + COUNTRY-SCOPED ROUTES) -->
+<!-- 03 // THE LIVING ATLAS CANVAS (EXPERIMENTAL CARTOGRAPHY + ZERO-OVERLAP MOBILE PAN) -->
 <div
 	class="pw-crop-frame pw-halftone pw-riso-hover border-2 border-outline bg-surface-card p-3 shadow-[6px_6px_0px_#191919] sm:p-4"
 >
@@ -232,160 +259,172 @@
 			LIVING ATLAS PLATE 01 // {clearedNodesCount}/{pins.length}
 			{expedition.locale === 'id' ? 'KOTA TUNTAS' : 'NODES CLEARED'}
 		</span>
-		<span class="text-secondary">
-			{expedition.locale === 'id' ? 'PILIH PIN KOTA' : 'SELECT ANY CHECKPOINT PIN'}
+		<span class="inline-flex items-center gap-1 text-secondary">
+			<MoveHorizontal class="h-3.5 w-3.5 sm:hidden" aria-hidden="true" />
+			<span class="sm:hidden">
+				{expedition.locale === 'id' ? 'GESER PETA & TAP PIN' : 'PAN MAP & TAP PIN'}
+			</span>
+			<span class="hidden sm:inline">
+				{expedition.locale === 'id' ? 'PILIH PIN KOTA' : 'SELECT ANY CHECKPOINT PIN'}
+			</span>
 		</span>
 	</div>
 
-	<div class="relative mt-3 overflow-hidden border-2 border-outline bg-surface">
-		<img
-			src="/images/atlas-journey.png"
-			alt="Global expedition atlas map"
-			width="1000"
-			height="640"
-			fetchpriority="high"
-			class="h-auto w-full object-cover"
-		/>
+	<!-- Isolated Horizontal Pan Canvas on Mobile (740px inner map keeps all 10 pins 44px+ apart with zero collision) -->
+	<div
+		bind:this={mapScrollEl}
+		class="pw-scroll-strip relative mt-3 overflow-x-auto border-2 border-outline bg-surface sm:overflow-hidden"
+	>
+		<div class="relative min-w-[740px] sm:min-w-0">
+			<img
+				src="/images/atlas-journey.png"
+				alt="Global expedition atlas map"
+				width="1000"
+				height="640"
+				fetchpriority="high"
+				class="block h-auto w-full object-cover"
+			/>
 
-		<!-- Progress-Driven Living SVG Route Overlay -->
-		<svg
-			bind:this={svgOverlayEl}
-			viewBox="0 0 1000 640"
-			preserveAspectRatio="none"
-			aria-hidden="true"
-			class="pointer-events-none absolute inset-0 h-full w-full"
-		>
-			<!-- Subtle Intercontinental YEN Network Arcs -->
-			{#each bridgePaths as bridge (bridge.id)}
-				<path
-					d={bridge.d}
-					fill="none"
-					stroke="#191919"
-					stroke-width="1.6"
-					stroke-dasharray="4 8"
-					opacity="0.28"
-				/>
-			{/each}
-
-			<!-- Country Progression Corridors -->
-			{#each liveCountrySegments as seg (`${seg.from}-${seg.to}`)}
-				{#if seg.state === 'cleared'}
-					<path d={seg.d} fill="none" stroke="#191919" stroke-width="8" stroke-linecap="round" />
-					<path
-						data-route-path
-						d={seg.d}
-						fill="none"
-						stroke="#D8F36A"
-						stroke-width="4.5"
-						stroke-linecap="round"
-					/>
-				{:else if seg.state === 'active'}
-					<path
-						d={seg.d}
-						fill="none"
-						stroke="#191919"
-						stroke-width="6.5"
-						stroke-dasharray="9 6"
-						opacity="0.65"
-					/>
-					<path
-						data-route-path
-						d={seg.d}
-						fill="none"
-						stroke="#FF5938"
-						stroke-width="4"
-						stroke-dasharray="9 6"
-						stroke-linecap="round"
-						class="pw-route-active-dash"
-					/>
-				{:else}
-					<path
-						data-route-path
-						d={seg.d}
-						fill="none"
-						stroke="#191919"
-						stroke-width="3"
-						stroke-dasharray="5 6"
-						opacity="0.5"
-					/>
-				{/if}
-			{/each}
-		</svg>
-
-		<!-- Anti-Collision Numbered Waypoint Markers + Directional Callout Labels -->
-		{#each enrichedPins as pin (pin.cityId)}
-			<div
-				style="left: {pin.leftPct}%; top: {pin.topPct}%;"
-				class="absolute -translate-x-1/2 -translate-y-1/2 {pin.selected
-					? 'z-30'
-					: 'z-10 hover:z-20'}"
+			<!-- Progress-Driven Living SVG Route Overlay -->
+			<svg
+				bind:this={svgOverlayEl}
+				viewBox="0 0 1000 640"
+				preserveAspectRatio="none"
+				aria-hidden="true"
+				class="pointer-events-none absolute inset-0 h-full w-full"
 			>
-				<button
-					type="button"
-					onclick={() => selectNode(pin.cityId)}
-					aria-pressed={pin.selected}
-					aria-label={`${pin.num} ${loc({ id: pin.labelId, en: pin.labelEn }, expedition.locale)} (${pin.stats.completed}/${pin.stats.total})`}
-					class="pw-mono relative inline-flex h-7 w-7 items-center justify-center border-2 border-outline text-[10px] font-bold shadow-[2px_2px_0px_#191919] transition-transform hover:scale-110 sm:h-8 sm:w-8 sm:text-[11px] {pin.selected
-						? 'pw-pin-active scale-110 bg-primary text-on-primary'
-						: pin.stats.allCleared
-							? 'bg-accent text-on-accent'
+				<!-- Subtle Intercontinental YEN Network Arcs -->
+				{#each bridgePaths as bridge (bridge.id)}
+					<path
+						d={bridge.d}
+						fill="none"
+						stroke="#191919"
+						stroke-width="1.6"
+						stroke-dasharray="4 8"
+						opacity="0.28"
+					/>
+				{/each}
+
+				<!-- Country Progression Corridors -->
+				{#each liveCountrySegments as seg (`${seg.from}-${seg.to}`)}
+					{#if seg.state === 'cleared'}
+						<path d={seg.d} fill="none" stroke="#191919" stroke-width="8" stroke-linecap="round" />
+						<path
+							data-route-path
+							d={seg.d}
+							fill="none"
+							stroke="#D8F36A"
+							stroke-width="4.5"
+							stroke-linecap="round"
+						/>
+					{:else if seg.state === 'active'}
+						<path
+							d={seg.d}
+							fill="none"
+							stroke="#191919"
+							stroke-width="6.5"
+							stroke-dasharray="9 6"
+							opacity="0.65"
+						/>
+						<path
+							data-route-path
+							d={seg.d}
+							fill="none"
+							stroke="#FF5938"
+							stroke-width="4"
+							stroke-dasharray="9 6"
+							stroke-linecap="round"
+							class="pw-route-active-dash"
+						/>
+					{:else}
+						<path
+							data-route-path
+							d={seg.d}
+							fill="none"
+							stroke="#191919"
+							stroke-width="3"
+							stroke-dasharray="5 6"
+							opacity="0.5"
+						/>
+					{/if}
+				{/each}
+			</svg>
+
+			<!-- Anti-Collision Numbered Waypoint Markers + Directional Callout Labels -->
+			{#each enrichedPins as pin (pin.cityId)}
+				<div
+					style="left: {pin.leftPct}%; top: {pin.topPct}%;"
+					class="absolute -translate-x-1/2 -translate-y-1/2 {pin.selected
+						? 'z-30'
+						: 'z-10 hover:z-20'}"
+				>
+					<button
+						type="button"
+						onclick={() => selectNode(pin.cityId)}
+						aria-pressed={pin.selected}
+						aria-label={`${pin.num} ${loc({ id: pin.labelId, en: pin.labelEn }, expedition.locale)} (${pin.stats.completed}/${pin.stats.total})`}
+						class="pw-mono relative inline-flex h-11 w-11 items-center justify-center border-2 border-outline text-[11px] font-bold shadow-[2px_2px_0px_#191919] transition-transform lg:h-9 lg:w-9 {pin.selected
+							? 'pw-pin-active scale-105 bg-primary text-on-primary'
+							: pin.stats.allCleared
+								? 'bg-accent text-on-accent'
+								: pin.stats.started
+									? 'bg-accent text-on-accent'
+									: !pin.stats.unlocked
+										? 'bg-surface-muted text-on-surface-muted'
+										: 'bg-surface-card text-on-surface hover:bg-accent'}"
+					>
+						{#if pin.stats.allCleared}
+							<Check class="h-4 w-4" aria-hidden="true" />
+						{:else if !pin.stats.unlocked}
+							<Lock class="h-3.5 w-3.5" aria-hidden="true" />
+						{:else}
+							<span>{pin.num}</span>
+						{/if}
+					</button>
+
+					<!-- Directional Callout Pill (Visible cleanly inside both 740px mobile pan & desktop canvas) -->
+					<button
+						type="button"
+						tabindex="-1"
+						onclick={() => selectNode(pin.cityId)}
+						class="pw-mono absolute inline-flex items-center gap-1 border-2 border-outline px-1.5 py-0.5 text-[10px] leading-none font-bold uppercase whitespace-nowrap shadow-[2px_2px_0px_#191919] transition-colors {labelPositionClass(
+							pin.labelDir
+						)} {pin.selected
+							? 'bg-surface-dark text-accent'
 							: pin.stats.started
 								? 'bg-accent text-on-accent'
 								: !pin.stats.unlocked
-									? 'bg-surface-muted text-on-surface-muted'
+									? 'bg-surface text-on-surface-muted'
 									: 'bg-surface-card text-on-surface hover:bg-accent'}"
-				>
-					{#if pin.stats.allCleared}
-						<Check class="h-3.5 w-3.5" aria-hidden="true" />
-					{:else if !pin.stats.unlocked}
-						<Lock class="h-3 w-3" aria-hidden="true" />
-					{:else}
-						<span>{pin.num}</span>
-					{/if}
-				</button>
-
-				<!-- Directional Callout Pill (Zero Overlap on Desktop) -->
-				<button
-					type="button"
-					tabindex="-1"
-					onclick={() => selectNode(pin.cityId)}
-					class="pw-mono absolute hidden items-center gap-1 border-2 border-outline px-1.5 py-0.5 text-[10px] leading-none font-bold uppercase whitespace-nowrap shadow-[2px_2px_0px_#191919] transition-colors sm:inline-flex {labelPositionClass(
-						pin.labelDir
-					)} {pin.selected
-						? 'bg-surface-dark text-accent'
-						: pin.stats.started
-							? 'bg-accent text-on-accent'
-							: !pin.stats.unlocked
-								? 'bg-surface text-on-surface-muted'
-								: 'bg-surface-card text-on-surface hover:bg-accent'}"
-				>
-					<span>{loc({ id: pin.labelId, en: pin.labelEn }, expedition.locale)}</span>
-				</button>
-			</div>
-		{/each}
-
-		<!-- Mobile Active Pin HUD Callout (prevents label overlap on small screens) -->
-		<div
-			class="pw-mono absolute right-2 bottom-2 left-2 z-20 flex items-center justify-between border-2 border-outline bg-surface-dark px-3 py-1.5 text-[11px] font-bold uppercase text-on-surface-dark sm:hidden"
-		>
-			<span class="text-accent">
-				{selectedPin.num} // {loc(
-					{ id: selectedPin.labelId, en: selectedPin.labelEn },
-					expedition.locale
-				)}
-			</span>
-			<span>
-				{selectedPin.stats.completed}/{selectedPin.stats.total}
-				{expedition.dict.common.missions}
-			</span>
+					>
+						<span>{loc({ id: pin.labelId, en: pin.labelEn }, expedition.locale)}</span>
+					</button>
+				</div>
+			{/each}
 		</div>
+	</div>
+
+	<!-- Anchored Mobile Active Pin HUD (sits below map frame so it never covers Singapore pin) -->
+	<div
+		class="pw-mono mt-2 flex items-center justify-between border-2 border-outline bg-surface-dark px-3 py-2 text-[11px] font-bold uppercase text-on-surface-dark sm:hidden"
+	>
+		<span class="text-accent">
+			{selectedPin.num} // {loc(
+				{ id: selectedPin.labelId, en: selectedPin.labelEn },
+				expedition.locale
+			)}
+		</span>
+		<span>
+			{selectedPin.stats.completed}/{selectedPin.stats.total}
+			{expedition.dict.common.missions}
+		</span>
 	</div>
 
 	<!-- Route State Legend + Quick Node Switcher -->
 	<div
 		class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t-2 border-outline bg-surface-card px-2 pt-3"
 	>
-		<div class="pw-mono flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase">
+		<div class="pw-mono flex flex-wrap items-center gap-3 text-[11px] font-bold uppercase">
 			<span class="inline-flex items-center gap-1.5">
 				<span class="inline-block h-2.5 w-5 border border-outline bg-accent"></span>
 				{expedition.locale === 'id' ? 'RUTE TUNTAS' : 'CLEARED ROUTE'}
@@ -400,18 +439,22 @@
 			</span>
 		</div>
 
-		<span class="pw-mono text-[10px] font-bold uppercase text-secondary">
+		<span class="pw-mono text-[11px] font-bold uppercase text-secondary">
 			{expedition.overallProgressPct}% {expedition.locale === 'id' ? 'TERPETAKAN' : 'MAPPED'}
 		</span>
 	</div>
 
-	<div class="mt-3 flex flex-wrap gap-2 bg-surface-card px-1 pb-1">
+	<!-- 1-Row Horizontal Snap Carousel on Mobile, Wrap Grid on Tablet/Desktop -->
+	<div
+		bind:this={chipStripEl}
+		class="pw-scroll-strip mt-3 flex snap-x gap-2 overflow-x-auto bg-surface-card px-1 pb-1 sm:flex-wrap sm:overflow-visible"
+	>
 		{#each enrichedPins as pin (pin.cityId)}
 			<button
 				type="button"
 				onclick={() => selectNode(pin.cityId)}
 				aria-pressed={pin.selected}
-				class="pw-mono inline-flex min-h-[44px] items-center gap-1.5 border-2 border-outline px-3 py-1.5 text-[11px] font-bold uppercase transition-colors {pin.selected
+				class="pw-mono inline-flex min-h-[44px] shrink-0 snap-start items-center gap-1.5 border-2 border-outline px-3 py-1.5 text-[11px] font-bold uppercase whitespace-nowrap transition-colors {pin.selected
 					? 'bg-primary text-on-primary shadow-[2px_2px_0px_#191919]'
 					: pin.stats.started
 						? 'bg-accent text-on-accent'
@@ -420,9 +463,9 @@
 							: 'bg-surface-card text-on-surface hover:bg-surface-muted'}"
 			>
 				{#if pin.stats.allCleared}
-					<Check class="h-3 w-3 shrink-0" aria-hidden="true" />
+					<Check class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 				{:else if !pin.stats.unlocked}
-					<Lock class="h-3 w-3 shrink-0" aria-hidden="true" />
+					<Lock class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 				{/if}
 				<span>
 					{pin.num}

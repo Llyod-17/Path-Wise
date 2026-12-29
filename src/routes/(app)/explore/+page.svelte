@@ -6,7 +6,17 @@
 	import { expedition } from '#lib/stores/expedition.svelte';
 	import type { MissionCategory, MissionLevel } from '#lib/types/domain';
 	import { animateShowcaseHero } from '#lib/utils/motion';
-	import { ArrowUpRight, Check, LayoutGrid, List, Lock, Search } from 'lucide-svelte';
+	import {
+		ArrowUpRight,
+		Check,
+		ChevronDown,
+		ChevronUp,
+		LayoutGrid,
+		List,
+		Lock,
+		Search,
+		SlidersHorizontal
+	} from 'lucide-svelte';
 	import { onMount } from 'svelte';
 	import { flip } from 'svelte/animate';
 
@@ -18,6 +28,14 @@
 	let statusFilter = $state<'all' | 'open' | 'completed'>('all');
 	let sortBy = $state<'adaptive' | 'fastest' | 'points'>('adaptive');
 	let viewMode = $state<'spread' | 'index'>('spread');
+	let showAdvancedFilters = $state(false);
+
+	let activeAdvancedCount = $derived(
+		(levelFilter !== 'all' ? 1 : 0) +
+			(maxDuration > 0 ? 1 : 0) +
+			(statusFilter !== 'all' ? 1 : 0) +
+			(sortBy !== 'adaptive' ? 1 : 0)
+	);
 
 	const categoryTabs: Array<'all' | MissionCategory> = [
 		'all',
@@ -186,9 +204,9 @@
 		</div>
 	</section>
 
-	<!-- EXPOSED ARCHIVE FILTER & VIEW SWITCHER -->
-	<section class="pw-card space-y-4 p-5" aria-label="Mission archive filters">
-		<div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+	<!-- EXPOSED ARCHIVE FILTER & VIEW SWITCHER (PROGRESSIVE DISCLOSURE ON MOBILE) -->
+	<section class="pw-card space-y-4 p-4 sm:p-5" aria-label="Mission archive filters">
+		<div class="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-4">
 			<div class="lg:col-span-5">
 				<label
 					for="archive-search"
@@ -206,12 +224,48 @@
 						type="search"
 						bind:value={searchQuery}
 						placeholder={expedition.dict.explore.searchPlaceholder}
-						class="pw-input pl-9"
+						class="pw-input pl-10"
 					/>
 				</div>
 			</div>
 
-			<div class="lg:col-span-3">
+			<!-- Mobile-Only Collapsible Filter Toggle + Count -->
+			<div class="flex items-center justify-between gap-2 md:hidden">
+				<button
+					type="button"
+					onclick={() => {
+						audio.tap();
+						showAdvancedFilters = !showAdvancedFilters;
+					}}
+					aria-expanded={showAdvancedFilters}
+					class="pw-mono inline-flex min-h-[44px] flex-1 items-center justify-between gap-2 border-2 border-outline bg-surface px-3 py-2 text-xs font-bold uppercase text-on-surface"
+				>
+					<span class="inline-flex items-center gap-2">
+						<SlidersHorizontal class="h-4 w-4 text-secondary" aria-hidden="true" />
+						<span>
+							{expedition.locale === 'id' ? 'FILTER & URUTAN' : 'FILTERS & SORT'}
+							{#if activeAdvancedCount > 0}
+								({activeAdvancedCount})
+							{/if}
+						</span>
+					</span>
+					{#if showAdvancedFilters}
+						<ChevronUp class="h-4 w-4" aria-hidden="true" />
+					{:else}
+						<ChevronDown class="h-4 w-4" aria-hidden="true" />
+					{/if}
+				</button>
+
+				<button
+					type="button"
+					onclick={resetFilters}
+					class="pw-mono inline-flex min-h-[44px] items-center border-2 border-outline bg-surface-card px-3 text-xs font-bold uppercase text-on-surface"
+				>
+					RESET ({filteredMissions.length})
+				</button>
+			</div>
+
+			<div class="{showAdvancedFilters ? 'block' : 'hidden'} md:block lg:col-span-3">
 				<label
 					for="archive-sort"
 					class="pw-mono block text-[11px] font-bold uppercase text-on-surface-muted"
@@ -225,7 +279,11 @@
 				</select>
 			</div>
 
-			<div class="flex flex-wrap items-end justify-between gap-3 lg:col-span-4 lg:justify-end">
+			<div
+				class="{showAdvancedFilters
+					? 'flex'
+					: 'hidden'} flex-wrap items-end justify-between gap-3 md:flex lg:col-span-4 lg:justify-end"
+			>
 				<!-- View Mode Toggle: Asymmetric Spread vs Archival Index -->
 				<div
 					class="inline-flex border-2 border-outline bg-surface"
@@ -239,7 +297,7 @@
 							viewMode = 'spread';
 						}}
 						aria-pressed={viewMode === 'spread'}
-						class="pw-mono inline-flex min-h-[40px] items-center gap-1.5 px-3 text-xs font-bold uppercase transition-colors {viewMode ===
+						class="pw-mono inline-flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-bold uppercase transition-colors {viewMode ===
 						'spread'
 							? 'bg-accent text-on-accent'
 							: 'bg-surface-card text-on-surface hover:bg-surface-muted'}"
@@ -254,7 +312,7 @@
 							viewMode = 'index';
 						}}
 						aria-pressed={viewMode === 'index'}
-						class="pw-mono inline-flex min-h-[40px] items-center gap-1.5 border-l-2 border-outline px-3 text-xs font-bold uppercase transition-colors {viewMode ===
+						class="pw-mono inline-flex min-h-[44px] items-center gap-1.5 border-l-2 border-outline px-3 text-xs font-bold uppercase transition-colors {viewMode ===
 						'index'
 							? 'bg-accent text-on-accent'
 							: 'bg-surface-card text-on-surface hover:bg-surface-muted'}"
@@ -267,7 +325,7 @@
 				<button
 					type="button"
 					onclick={resetFilters}
-					class="pw-mono min-h-[40px] text-xs font-bold uppercase text-on-surface underline underline-offset-4"
+					class="pw-mono hidden min-h-[44px] items-center px-1 text-xs font-bold uppercase text-on-surface underline underline-offset-4 md:inline-flex"
 				>
 					RESET ({filteredMissions.length}/{expedition.totalMissionsCount})
 				</button>
@@ -276,10 +334,10 @@
 
 		<div class="grid grid-cols-1 gap-4 border-t-2 border-outline pt-4 md:grid-cols-4">
 			<div>
-				<span class="pw-mono block text-[10px] font-bold uppercase text-on-surface-muted">
+				<span class="pw-mono block text-[11px] font-bold uppercase text-on-surface-muted">
 					CATEGORY TRACK
 				</span>
-				<div class="mt-1.5 flex flex-wrap gap-1.5">
+				<div class="mt-2 flex flex-wrap gap-2">
 					{#each categoryTabs as tab (tab)}
 						<button
 							type="button"
@@ -288,7 +346,7 @@
 								categoryFilter = tab;
 							}}
 							aria-pressed={categoryFilter === tab}
-							class="pw-mono min-h-[34px] border-2 border-outline px-2.5 py-1 text-[11px] font-bold uppercase transition-colors {categoryChipClass(
+							class="pw-mono min-h-[44px] border-2 border-outline px-3 py-1.5 text-[11px] font-bold uppercase transition-colors {categoryChipClass(
 								tab,
 								categoryFilter === tab
 							)}"
@@ -299,11 +357,11 @@
 				</div>
 			</div>
 
-			<div>
-				<span class="pw-mono block text-[10px] font-bold uppercase text-on-surface-muted">
+			<div class="{showAdvancedFilters ? 'block' : 'hidden'} md:block">
+				<span class="pw-mono block text-[11px] font-bold uppercase text-on-surface-muted">
 					DIFFICULTY
 				</span>
-				<div class="mt-1.5 flex flex-wrap gap-1.5">
+				<div class="mt-2 flex flex-wrap gap-2">
 					{#each levelTabs as lvl (lvl)}
 						<button
 							type="button"
@@ -312,7 +370,7 @@
 								levelFilter = lvl;
 							}}
 							aria-pressed={levelFilter === lvl}
-							class="pw-mono min-h-[34px] border-2 border-outline px-2.5 py-1 text-[11px] font-bold uppercase {levelFilter ===
+							class="pw-mono min-h-[44px] border-2 border-outline px-3 py-1.5 text-[11px] font-bold uppercase {levelFilter ===
 							lvl
 								? 'bg-accent text-on-accent'
 								: 'bg-surface-card text-on-surface hover:bg-surface-muted'}"
@@ -323,11 +381,11 @@
 				</div>
 			</div>
 
-			<div>
-				<span class="pw-mono block text-[10px] font-bold uppercase text-on-surface-muted">
+			<div class="{showAdvancedFilters ? 'block' : 'hidden'} md:block">
+				<span class="pw-mono block text-[11px] font-bold uppercase text-on-surface-muted">
 					MAX DURATION
 				</span>
-				<div class="mt-1.5 flex flex-wrap gap-1.5">
+				<div class="mt-2 flex flex-wrap gap-2">
 					{#each durationTabs as mins (mins)}
 						<button
 							type="button"
@@ -336,7 +394,7 @@
 								maxDuration = mins;
 							}}
 							aria-pressed={maxDuration === mins}
-							class="pw-mono min-h-[34px] border-2 border-outline px-2.5 py-1 text-[11px] font-bold uppercase {maxDuration ===
+							class="pw-mono min-h-[44px] min-w-[44px] border-2 border-outline px-3 py-1.5 text-[11px] font-bold uppercase {maxDuration ===
 							mins
 								? 'bg-surface-dark text-accent'
 								: 'bg-surface-card text-on-surface hover:bg-surface-muted'}"
@@ -347,11 +405,11 @@
 				</div>
 			</div>
 
-			<div>
-				<span class="pw-mono block text-[10px] font-bold uppercase text-on-surface-muted">
+			<div class="{showAdvancedFilters ? 'block' : 'hidden'} md:block">
+				<span class="pw-mono block text-[11px] font-bold uppercase text-on-surface-muted">
 					STATUS
 				</span>
-				<div class="mt-1.5 flex flex-wrap gap-1.5">
+				<div class="mt-2 flex flex-wrap gap-2">
 					{#each ['all', 'open', 'completed'] as st (st)}
 						<button
 							type="button"
@@ -360,7 +418,7 @@
 								statusFilter = st as 'all' | 'open' | 'completed';
 							}}
 							aria-pressed={statusFilter === st}
-							class="pw-mono min-h-[34px] border-2 border-outline px-2.5 py-1 text-[11px] font-bold uppercase {statusFilter ===
+							class="pw-mono min-h-[44px] border-2 border-outline px-3 py-1.5 text-[11px] font-bold uppercase {statusFilter ===
 							st
 								? 'bg-accent text-on-accent'
 								: 'bg-surface-card text-on-surface hover:bg-surface-muted'}"
@@ -476,7 +534,7 @@
 								<a
 									href="/missions/{item.mission.id}"
 									onclick={() => audio.tap()}
-									class="pw-btn w-full min-h-[40px] px-3 py-1 text-xs lg:w-auto {item.completed
+									class="pw-btn w-full min-h-[44px] px-3 py-1.5 text-xs lg:w-auto {item.completed
 										? 'pw-btn-secondary'
 										: expedition.isMissionUnlocked(item.mission.id)
 											? 'pw-btn-primary'

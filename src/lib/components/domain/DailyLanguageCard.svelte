@@ -77,7 +77,7 @@
 					type="button"
 					onclick={handleSave}
 					aria-pressed={isSaved}
-					class="pw-btn min-h-[38px] px-3 py-1 text-xs {isSaved
+					class="pw-btn min-h-[44px] px-3 py-1.5 text-xs {isSaved
 						? 'pw-btn-lime'
 						: 'pw-btn-secondary'}"
 				>
@@ -93,9 +93,9 @@
 					type="button"
 					onclick={handleNextCard}
 					aria-label={expedition.dict.dashboard.nextCard}
-					class="pw-btn pw-btn-secondary min-h-[38px] px-2.5 py-1 text-xs"
+					class="pw-btn pw-btn-secondary min-h-[44px] min-w-[44px] px-2.5 py-1.5 text-xs"
 				>
-					<RefreshCw class="h-3.5 w-3.5" aria-hidden="true" />
+					<RefreshCw class="h-4 w-4" aria-hidden="true" />
 				</button>
 			</div>
 		</div>

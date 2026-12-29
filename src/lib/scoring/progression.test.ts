@@ -1,6 +1,7 @@
 import { CULTURAL_CARDS } from '#lib/data/cultural-cards';
 import { CITIES, COUNTRIES } from '#lib/data/geography';
 import { MISSIONS } from '#lib/data/missions';
+import { SPEECH_AUDIO_MANIFEST } from '#lib/data/speech-manifest';
 import {
 	checkCityUnlocked,
 	checkMissionUnlocked,
@@ -9,6 +10,7 @@ import {
 	getCountryMissionChainList,
 	getMaxTotalPoints
 } from '#lib/scoring/progression';
+import { normalizeSpeechKey } from '#lib/utils/audio';
 import type { MissionCompletion } from '#lib/types/domain';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -97,5 +99,13 @@ void describe('Dataset Integrity & Sequential Country Unlock Chain', () => {
 
 		const unknown = evaluateClaimEligibility(MISSIONS, {}, 'does-not-exist');
 		assert.deepEqual(unknown, { eligible: false, reason: 'not_found', points: 0 });
+	});
+
+	void it('provides bundled MP3 pronunciation fallback for all cultural cards', () => {
+		for (const card of CULTURAL_CARDS) {
+			const key = normalizeSpeechKey(card.expression);
+			const url = SPEECH_AUDIO_MANIFEST[key];
+			assert.ok(url && url.startsWith('/audio/speech/'), `Missing audio clip for ${card.id}`);
+		}
 	});
 });

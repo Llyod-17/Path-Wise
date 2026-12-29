@@ -333,7 +333,9 @@
 		</div>
 
 		<div class="mt-4 divide-y divide-outline-subtle">
-			<div class="pw-mono grid grid-cols-12 pb-2 text-[11px] uppercase text-on-surface-muted">
+			<div
+				class="pw-mono hidden grid-cols-12 pb-2 text-[11px] uppercase text-on-surface-muted sm:grid"
+			>
 				<span class="col-span-2">RANK</span>
 				<span class="col-span-5">CREW / CODE</span>
 				<span class="col-span-2 text-right">MISSIONS</span>
@@ -343,22 +345,36 @@
 			{#each expedition.teamsWithLiveScores as team (team.id)}
 				<div
 					animate:flip={{ duration: 320 }}
-					class="grid grid-cols-12 items-center px-2 py-3.5 text-sm {team.hasCurrentUser
+					class="flex items-center justify-between gap-3 px-2 py-3.5 text-sm sm:grid sm:grid-cols-12 {team.hasCurrentUser
 						? 'bg-accent font-bold text-on-accent'
 						: ''}"
 				>
-					<span class="pw-display col-span-2 text-3xl leading-none">#0{team.rank}</span>
-					<div class="col-span-5">
-						<div class="font-bold">
-							{team.name}
-							{#if team.hasCurrentUser}
-								(You)
-							{/if}
+					<div class="flex min-w-0 items-center gap-3 sm:col-span-7 sm:grid sm:grid-cols-7">
+						<span class="pw-display shrink-0 text-3xl leading-none sm:col-span-2">
+							#0{team.rank}
+						</span>
+						<div class="min-w-0 sm:col-span-5">
+							<div class="truncate font-bold">
+								{team.name}
+								{#if team.hasCurrentUser}
+									(You)
+								{/if}
+							</div>
+							<div class="pw-mono truncate text-[11px] uppercase opacity-75">
+								{team.code} · {team.region}
+							</div>
 						</div>
-						<div class="pw-mono text-[11px] uppercase opacity-75">{team.code} · {team.region}</div>
 					</div>
-					<span class="pw-mono col-span-2 text-right">{team.totalMissions}</span>
-					<span class="pw-mono col-span-3 text-right font-bold">{team.totalPoints} PTS</span>
+					<span class="pw-mono hidden text-right sm:col-span-2 sm:block">
+						{team.totalMissions}
+					</span>
+					<div class="pw-mono shrink-0 text-right sm:col-span-3">
+						<div class="font-bold whitespace-nowrap">{team.totalPoints} PTS</div>
+						<div class="text-[11px] uppercase opacity-75 sm:hidden">
+							{team.totalMissions}
+							{expedition.dict.common.missions}
+						</div>
+					</div>
 				</div>
 			{/each}
 		</div>

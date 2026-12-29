@@ -336,7 +336,10 @@
 				<h2 class="pw-display text-3xl text-on-surface">
 					04 // {expedition.locale === 'id' ? 'JADWAL FOKUS HARI INI' : "TODAY'S FIELD SCHEDULE"}
 				</h2>
-				<a href="/explore" class="pw-mono text-xs uppercase text-secondary underline">
+				<a
+					href="/explore"
+					class="pw-mono inline-flex min-h-[44px] items-center text-xs uppercase text-secondary underline"
+				>
 					{expedition.locale === 'id' ? 'LIHAT SEMUA' : 'BROWSE ALL'}
 				</a>
 			</div>
@@ -414,7 +417,7 @@
 								<button
 									type="button"
 									onclick={() => loadInTimer(item.mission.id, item.mission.code)}
-									class="mt-0.5 text-left text-base font-bold text-on-surface hover:text-secondary hover:underline {item.isDone
+									class="mt-0.5 inline-flex min-h-[44px] items-center py-1 text-left text-base font-bold text-on-surface hover:text-secondary hover:underline {item.isDone
 										? 'line-through opacity-65'
 										: ''}"
 								>
@@ -464,21 +467,21 @@
 						{expedition.locale === 'id' ? 'DATA LIVE' : 'LIVE LOG'}
 					</span>
 				</div>
-				<div class="mt-4 grid grid-cols-7 gap-1.5">
+				<div class="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-7 sm:gap-1.5">
 					{#each weekDays as d, i (i)}
 						<div
-							class="pw-mono border-2 p-2 text-center text-xs {d.isToday
+							class="pw-mono border-2 px-1.5 py-2 text-center text-xs {d.isToday
 								? 'border-outline bg-primary font-bold text-on-primary shadow-[2px_2px_0px_#191919]'
 								: d.doneMins > 0
 									? 'border-outline bg-accent font-bold text-on-accent'
 									: 'border-outline-subtle bg-surface text-on-surface-muted'}"
 						>
-							<div class="text-[10px]">{d.day}</div>
-							<div class="mt-1 text-[10px]">{d.minsLabel}</div>
+							<div class="text-[11px]">{d.day}</div>
+							<div class="mt-1 text-[11px]">{d.minsLabel}</div>
 						</div>
 					{/each}
 				</div>
-				<p class="pw-mono mt-3 text-[10px] uppercase text-on-surface-muted">
+				<p class="pw-mono mt-3 text-[11px] uppercase text-on-surface-muted">
 					{expedition.locale === 'id'
 						? `Hari ini disorot Oranye (${expedition.state.profile.availableMinutes}m target) · Lime = misi selesai minggu ini.`
 						: `Today highlighted Orange (${expedition.state.profile.availableMinutes}m target) · Lime = completed minutes this week.`}

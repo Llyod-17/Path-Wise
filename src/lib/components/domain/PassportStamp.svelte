@@ -43,12 +43,12 @@
 
 <!-- COMPONENT // PROGRESS STAMP (Hand-Stamped Risograph Passport Seal) -->
 <div
-	class="relative flex aspect-square w-full max-w-[152px] flex-col items-center justify-center rounded-full border-2 border-dashed p-2 text-center {unlocked
+	class="relative flex aspect-square w-full max-w-[152px] flex-col items-center justify-center rounded-full border-2 border-dashed p-1.5 text-center sm:p-2 {unlocked
 		? `pw-riso-hover ${stampStyle} ${rotationClass}`
 		: 'border-outline-subtle bg-surface-muted/75 text-on-surface-muted'}"
 >
 	<div
-		class="flex h-full w-full flex-col items-center justify-center rounded-full border p-2 {unlocked
+		class="flex h-full w-full flex-col items-center justify-center rounded-full border p-1.5 sm:p-2 {unlocked
 			? 'border-current bg-surface-card/85'
 			: 'border-outline-subtle/60'}"
 	>
@@ -57,7 +57,7 @@
 		</span>
 
 		<span
-			class="pw-mono mt-1 px-1.5 py-0.5 text-[9px] font-bold uppercase {unlocked
+			class="pw-mono mt-1 px-1.5 py-0.5 text-[10px] font-bold uppercase {unlocked
 				? 'bg-surface-dark text-accent'
 				: 'border border-outline-subtle bg-surface text-on-surface-muted'}"
 		>
@@ -74,12 +74,12 @@
 			{/if}
 		</span>
 
-		<span class="pw-display mt-1 text-2xl leading-none text-on-surface">
+		<span class="pw-display mt-1 text-xl leading-none text-on-surface sm:text-2xl">
 			{mission.globalContext.cityLabel.en.toUpperCase()}
 		</span>
 
 		<span
-			class="pw-mono mt-1 text-[8px] font-medium uppercase tracking-wider text-on-surface-muted"
+			class="pw-mono mt-1 text-[9px] font-medium uppercase tracking-wider text-on-surface-muted"
 		>
 			{unlocked ? dateLabel || 'EXPEDITION STAMP' : 'EXPEDITION STAMP'}
 		</span>
