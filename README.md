@@ -73,11 +73,6 @@ src/
                                   # passport, teams, planner, settings, about
 ```
 
-## Dokumentasi Tambahan
-
-- `konsep-desain-halaman.txt` — konsep desain setiap halaman
-- `kebutuhan-fungsional.txt` — tabel kebutuhan fungsional aplikasi
-
 ## Deployment
 
 Aplikasi produksi di-deploy di:
