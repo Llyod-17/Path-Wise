@@ -4,8 +4,7 @@ Aplikasi utama **PathWise: Langkah Dunia** untuk anggota **Young Explorers Netwo
 
 ## Tautan Publik
 
-- **Repository GitHub:** https://github.com/Llyod-17/Path-Wise
-- **Website Live:** https://pathwise.synchronizeteams.com/
+**Website Live:** https://pathwise.synchronizeteams.com/
 
 ## Fitur Utama
 
